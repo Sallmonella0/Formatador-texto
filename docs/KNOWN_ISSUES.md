@@ -10,7 +10,8 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Esperado.** O usuário consegue selecionar com teclado ou usar a interação indicada. O padrão tem nome acessível.
 - **Observado.** O foco começa no seletor de padrão. Soltar o arquivo não seleciona o DOCX nem habilita o botão. O seletor de padrão tem zero rótulos associados.
 - **Solução temporária.** Clicar na área de upload com um ponteiro abre o seletor de arquivos.
-- **Correção planejada.** v1.1, controles acessíveis, tratamento de `drop`, rótulos e estados anunciados. [Interface](../index.html) · [Eventos](../script.js) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
+- **Risco de regressão.** A seleção do arquivo e o estado de processamento escrevem separadamente no botão de envio. A inspeção aponta que uma nova seleção pode reabilitá-lo durante um pedido. Esse cenário ainda precisa de teste de navegador.
+- **Correção planejada.** v1.1, controles acessíveis, tratamento de `drop`, rótulos e anúncio de progresso e erros. Derivar a disponibilidade do botão do arquivo selecionado e do pedido em andamento. [Interface](../index.html) · [Eventos](../script.js) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
 
 ## KI-002 — Rolagem horizontal com nomes longos
 
@@ -28,7 +29,7 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Esperado para v1.3.** Preservar os elementos no escopo e comunicar eventuais perdas.
 - **Observado.** O conteúdo textual da célula vira parágrafo. Imagem e itálico somem, a quebra de página vira quebra de linha e `Heading3` vira `Heading2`. O modelo intermediário também não representa listas, destinos de links, cabeçalhos, rodapés nem estilos originais completos.
 - **Solução temporária.** Guardar o original e usar a saída como reconstrução textual quando a estrutura original tiver importância.
-- **Correção planejada.** Informar a limitação na v1.1 e avaliar a preservação estrutural na v1.3. [Analisador](../analisarDocx.js#L32-L55) · [Gerador](../formatDocx.js#L24-L51) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
+- **Correção planejada.** Avisar sobre a perda de estrutura no fluxo da v1.1 e na documentação de uso. Avaliar a preservação estrutural na v1.3. [Analisador](../analisarDocx.js#L32-L55) · [Gerador](../formatDocx.js#L24-L51) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
 
 ## KI-004 — Capa vazia e perfis parciais
 
@@ -36,6 +37,7 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Descrição e reprodução.** Formatar um documento ABNT fictício com todos os campos de capa vazios e abri-lo no LibreOffice. A capa sempre é criada e os perfis são conjuntos fixos de parâmetros.
 - **Esperado para a evolução.** Comportamento explícito para capa e paginação, com regras acadêmicas vinculadas às referências adotadas.
 - **Observado.** O exemplo ABNT teve primeira página em branco e corpo numerado a partir de 2. Nos exemplos APA e Personalizado com autor, o cabeçalho com o autor apareceu na capa e no corpo. A classificação heurística também pode interpretar uma lista numerada como título, por tratar numeração textual como sinal de seção.
+- **Risco de regressão.** O espaçamento de títulos e o cabeçalho ABNT dependem de comparação com o objeto `ESTILOS.abnt`. Resolver perfis a partir de novos objetos na v1.2 pode alterar esses resultados se as regras não forem representadas na configuração. [Espaçamento](../formatDocx.js#L32-L44) · [Cabeçalho](../formatDocx.js#L63-L72)
 - **Solução temporária.** Preencher a capa quando desejada e revisar a estrutura acadêmica e a paginação no editor de destino.
 - **Correção planejada.** Formalizar opções de capa e numeração na v1.2 e validar requisitos acadêmicos na v1.4. [Classificação](../analisarDocx.js#L5-L29) · [Capa e seções](../formatDocx.js#L53-L101)
 
@@ -56,7 +58,7 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Esperado.** Consumo previsível e rejeição controlada quando os limites de processamento forem atingidos.
 - **Observado.** A implementação limita o multipart recebido. Os limites do documento expandido e da concorrência permanecem indefinidos no aplicativo.
 - **Solução temporária.** Restringir o acesso a um ambiente individual ou a fontes de documentos confiáveis enquanto os limites são avaliados.
-- **Correção planejada.** Sugestão para avaliação antecipada, antes de ampliar o processamento na v1.3. [Rota](../server.js#L26-L77) · [Analisador](../analisarDocx.js#L39-L55)
+- **Correção planejada.** v1.0.1, estabelecer limites de expansão, memória, concorrência e tempo e testar falhas e liberação de recursos. [T-007](TODO.md#pendentes) · [Rota](../server.js#L26-L77) · [Analisador](../analisarDocx.js#L39-L55)
 
 ## KI-007 — Exposição da porta e política HTTP
 
@@ -65,16 +67,16 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Esperado.** Endereço de escuta, origens aceitas e cache do documento devem refletir o modo de execução e ser documentados.
 - **Observado.** A interface usa a mesma origem, enquanto o servidor aplica CORS amplo. Se hospedado em outra máquina, o upload é transmitido a essa máquina.
 - **Solução temporária.** Executar em máquina individual e restringir o acesso à porta pelo ambiente. Acessar pela origem local.
-- **Correção planejada.** Avaliar loopback por padrão, retirada de CORS amplo e política de cache e acesso por modo de implantação. [Configuração do servidor](../server.js#L9-L15) · [Download e escuta](../server.js#L73-L85)
+- **Correção planejada.** v1.0.1, avaliar loopback por padrão, retirada de CORS amplo e políticas de acesso, cache e privacidade por modo de instalação. [T-008](TODO.md#pendentes) · [Configuração do servidor](../server.js#L9-L15) · [Download e escuta](../server.js#L73-L85)
 
 ## KI-008 — Artefatos legados e lacunas de validação
 
 - **Tipo, severidade, versão e estado.** Débito confirmado, média, `1.0.0`, aberto.
-- **Descrição e verificação.** `.next` contém 37 arquivos gerados, aproximadamente 14 MiB, versionados apesar de o produto executar via Express. O manifesto não declara `engines`. A CI não verifica paridade do CSS gerado nem interação no navegador. A cobertura do backend não implica cobertura da interface e os DOCX de teste são, em sua maioria, gerados com a mesma biblioteca que produz a saída. O favicon versionado está vazio.
+- **Descrição e verificação.** `.next` contém 37 arquivos gerados, aproximadamente 14 MiB, versionados apesar de o produto executar via Express. O manifesto não declara `engines`, e o ESLint 10 do lockfile exige versões mínimas específicas. A árvore auditada não contém README nem arquivo de licença, e o favicon versionado está vazio.
 - **Esperado.** Checkout com os artefatos necessários, runtime documentado e validação suficiente para os fluxos suportados.
-- **Observado.** A CI verifica instalação, lint, testes Node.js e uma página HTTP. A regeneração local de CSS foi idêntica, com aviso de `caniuse-lite` desatualizado.
+- **Observado.** A CI verifica instalação, lint, testes Node.js e uma página HTTP. A regeneração local de CSS foi idêntica, com aviso de `caniuse-lite` desatualizado. A cobertura medida exclui `script.js`; a CI não verifica paridade do CSS nem interação no navegador. Permanecem lacunas de testes para concorrência, uploads interrompidos e falhas de exportação. A maioria dos DOCX de teste é criada pela biblioteca que gera a saída, o que limita a verificação de compatibilidade com arquivos complexos de outros editores.
 - **Solução temporária.** Seguir o runtime da CI, regenerar e comparar o CSS quando houver mudanças e complementar a validação com browser e editor de documentos.
-- **Correção planejada.** Sugestões para v1.1 e fixtures independentes na v1.3. [Árvore da base](https://github.com/Sallmonella0/Formatador-texto/tree/1875ba3fb55a34a8294113dfbb9c521822ccdc6f) · [Manifesto](../package.json) · [Workflow](../.github/workflows/ci.yml)
+- **Correção planejada.** Testes de limites e falhas na v1.0.1, limpeza de `.next`, documentação de uso, checagem de CSS e testes de navegador na v1.1, e fixtures independentes na v1.3. Uma escolha de licença fica a cargo do mantenedor. [Árvore da base](https://github.com/Sallmonella0/Formatador-texto/tree/1875ba3fb55a34a8294113dfbb9c521822ccdc6f) · [Manifesto](../package.json) · [Lockfile](../package-lock.json) · [Workflow](../.github/workflows/ci.yml)
 
 ## KI-009 — Divergência no fluxo de Auto-merge
 

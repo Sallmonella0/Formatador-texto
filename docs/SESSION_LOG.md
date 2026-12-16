@@ -124,6 +124,59 @@ Abrir uma nova tarefa da v1.1 quando autorizada. Começar pelo fluxo de upload a
 
 [Contexto](CONTEXT.md) · [Tarefas](TODO.md) · [Registro do fluxo](../AGENTS.md) · [Ruleset da main](https://github.com/Sallmonella0/Formatador-texto/rules/29701486)
 
+### SESSION-0003 — Complementação da memória técnica
+
+- Data: 2026-12-16
+- Versão relacionada: planejamento da `1.0.1` à `1.5`
+- Responsável ou agente, quando conhecido: Codex
+- Branch: `docs/technical-stabilization-roadmap`
+- Pull Request: [revisão desta branch](https://github.com/Sallmonella0/Formatador-texto/pulls?q=is%3Apr+head%3Adocs%2Ftechnical-stabilization-roadmap)
+- Estado: revisão documental concluída e validada localmente. O PR registra o estado da integração
+
+#### Solicitação
+
+Conferir o registro dos achados da auditoria e complementar o planejamento. Inserir uma etapa técnica antes da v1.1 e distribuir as recomendações nas versões previstas.
+
+#### Contexto inicial
+
+A memória técnica estava integrada na `main` em [`eea7368`](https://github.com/Sallmonella0/Formatador-texto/commit/eea736845c6301d7e53952b40ac50392f53af8a0), pelo [PR #3](https://github.com/Sallmonella0/Formatador-texto/pull/3). A consulta ao GitHub não encontrou PR documental aberto. O backlog já citava expansão do DOCX, concorrência, CORS e privacidade como sugestões, sem uma etapa de estabilização própria.
+
+#### Atividades realizadas
+
+Comparação dos registros existentes com a [auditoria anterior](#session-0001--auditoria-técnica-da-main). Complementação dos critérios da v1.1 e das recomendações arquiteturais da v1.2 à v1.5, preservando os registros de problemas e tarefas.
+
+#### Arquivos alterados
+
+[`ROADMAP.md`](../ROADMAP.md), [`CONTEXT.md`](CONTEXT.md), [`TODO.md`](TODO.md), [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) e [`SESSION_LOG.md`](SESSION_LOG.md).
+
+#### Decisões tomadas
+
+Registrar a v1.0.1 como etapa planejada anterior à v1.1 e promover T-007 e T-008 a requisitos dessa etapa. Manter as alternativas de implementação da v1.2 à v1.5 em avaliação no roadmap.
+
+#### Problemas encontrados
+
+Os riscos de recursos e privacidade já estavam registrados. Faltavam critérios explícitos para falhas e liberação de recursos, avisos de perda no fluxo de upload e alguns detalhes do acoplamento dos perfis e da renderização. A inspeção também confirmou a ausência de README e arquivo de licença na árvore auditada.
+
+#### Soluções adotadas
+
+Atualizados os registros existentes, mantendo seus identificadores e as evidências da auditoria. As lacunas foram incorporadas aos critérios e às dependências das versões, sem repetir a execução da auditoria completa.
+
+#### Validação
+
+Node.js `24.22.3` e npm `11.19.1`. `npm ci` e `npm run lint` passaram. `npm test` teve **27 aprovados, 0 reprovados e 0 ignorados**. O diff foi conferido quanto a escopo documental, links relativos e âncoras. O resultado remoto consta no PR desta sessão.
+
+#### Pendências
+
+Limites e políticas da v1.0.1 aguardam medição e implementação autorizada. As estratégias de preservação estrutural, determinismo binário e renderização permanecem como avaliações planejadas.
+
+#### Próximos passos
+
+Quando autorizada a v1.0.1, definir e testar os limites de recursos e validar a política de acesso e privacidade do fluxo DOCX.
+
+#### Referências
+
+[Roadmap da v1.0.1](../ROADMAP.md#101--estabilização-técnica) · [Tarefas](TODO.md#pendentes) · [Problemas conhecidos](KNOWN_ISSUES.md)
+
 ## Importação de sessões anteriores
 
 1. Use relatórios disponibilizados pelo responsável e verifique commits, PRs, issues e execuções citados. Registre a origem e indique evidências ausentes ou resultados apenas relatados.
