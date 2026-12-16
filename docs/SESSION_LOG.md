@@ -75,7 +75,7 @@ Registrar os achados no repositório, explicitar as dependências entre versões
 - Versão relacionada: `1.0.0`, documentação ainda não lançada
 - Responsável ou agente, quando conhecido: Codex
 - Branch: `docs/persistent-project-context`
-- Pull Request: [revisão desta branch](https://github.com/Sallmonella0/Formatador-texto/pulls?q=is%3Apr+head%3Adocs%2Fpersistent-project-context)
+- Pull Request: [#3](https://github.com/Sallmonella0/Formatador-texto/pull/3)
 - Estado: documentação concluída e validada localmente. A revisão e a integração são acompanhadas pelo PR
 
 #### Solicitação
@@ -114,7 +114,7 @@ Criado um worktree isolado a partir da `main` verificada. O histórico foi recon
 
 #### Pendências
 
-Confirmar a situação da integração pelo PR. Fatos de sessões anteriores permanecem pendentes de relatórios fornecidos e deduplicados. A identidade visual e os demais trabalhos da v1.1 aguardam autorização.
+Fatos de sessões anteriores permanecem pendentes de relatórios fornecidos e deduplicados. A identidade visual e os demais trabalhos da v1.1 aguardam autorização. O estado de integração e os checks desta entrega ficam registrados no PR #3.
 
 #### Próximos passos
 

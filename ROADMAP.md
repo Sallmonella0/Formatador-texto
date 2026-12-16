@@ -4,12 +4,12 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.0 — Base funcional
 
-- **Estado.** Em andamento. A base funcional `1.0.0` está na `main`. A memória técnica é o último item desta etapa.
+- **Estado.** Concluído no escopo de implementação. A base funcional `1.0.0` está na `main`. A integração da memória técnica é rastreada no [PR #3](https://github.com/Sallmonella0/Formatador-texto/pull/3).
 - **Objetivo.** Oferecer formatação local verificável e uma base sustentável para evolução.
 - **Funcionalidades previstas.** Processamento DOCX local, remoção da IA, testes automatizados, integração contínua e estrutura inicial de documentação.
 - **Dependências.** Node.js 24, bibliotecas de leitura e escrita DOCX e check `formatador-docx`.
 - **Critérios de conclusão.** Instalação limpa, lint, testes e check obrigatório aprovados, fluxo local verificado e documentação inicial integrada.
-- **Pendências.** Integração da documentação pela revisão registrada no [histórico](docs/SESSION_LOG.md#session-0002--memória-técnica-persistente).
+- **Pendências.** Acompanhar a revisão e integração da documentação no PR #3. Uma eventual publicação da versão depende de tarefa própria.
 
 ## 1.1 — Identidade visual e experiência do usuário
 

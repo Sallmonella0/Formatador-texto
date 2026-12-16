@@ -57,7 +57,7 @@ Os registros descrevem decisões verificáveis. A data corresponde à evidência
 ## ADR-0005 — Adotar a identidade FORMARE na v1.1
 
 - **Data.** 2026-12-16, solicitação de memória técnica.
-- **Estado.** Aceita como planejamento.
+- **Estado.** Aceita.
 - **Contexto.** A aplicação e o repositório de origem são conhecidos como Formatador-texto. A solicitação definiu o nome FORMARE e a identidade grafite e vermelho.
 - **Problema.** Registrar a direção da marca antes de iniciar as alterações de interface e documentação de uso.
 - **Alternativas consideradas.** Desconhecidas.

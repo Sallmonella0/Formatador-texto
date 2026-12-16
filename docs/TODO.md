@@ -9,12 +9,11 @@ Prioridades **P0** crítica, **P1** alta, **P2** média e **P3** baixa. **Requis
 | T-001 | Remover Gemini e validar o processamento local. Requisito. | P1 | 1.0 | Leitura e geração DOCX | Fluxo local sem SDK de IA, testado com conexões externas bloqueadas. [PR #1](https://github.com/Sallmonella0/Formatador-texto/pull/1) |
 | T-002 | Implantar CI e registrar o fluxo de integração. Requisito. | P1 | 1.0 | T-001, Node.js 24 | Workflow executado com sucesso e check obrigatório verificado. [PR #2](https://github.com/Sallmonella0/Formatador-texto/pull/2) · [CI da base](https://github.com/Sallmonella0/Formatador-texto/actions/runs/49815192393) |
 | T-003 | Auditar a base funcional após o PR #1. Requisito. | P1 | 1.0 | T-001, T-002 | Auditoria de leitura, 27 testes aprovados e achados rastreáveis. [SESSION-0001](SESSION_LOG.md#session-0001--auditoria-técnica-da-main) |
+| T-004 | Versionar a memória técnica do FORMARE. Requisito. | P1 | 1.0 | T-003 | Oito arquivos documentais validados e publicados no [PR #3](https://github.com/Sallmonella0/Formatador-texto/pull/3). O PR registra o estado da integração. [SESSION-0002](SESSION_LOG.md#session-0002--memória-técnica-persistente) |
 
 ## Em andamento
 
-| ID | Trabalho e origem | Prioridade | Versão | Dependências | Critério de conclusão e evidência |
-| --- | --- | --- | --- | --- | --- |
-| T-004 | Versionar a memória técnica do FORMARE. Requisito. | P1 | 1.0 | T-003 | Oito arquivos documentais validados e integrados por PR. Acompanhe a [SESSION-0002](SESSION_LOG.md#session-0002--memória-técnica-persistente) para o estado da revisão. |
+Nenhuma tarefa de produto em implementação na data de referência. Acompanhe a entrega documental no [PR #3](https://github.com/Sallmonella0/Formatador-texto/pull/3).
 
 ## Pendentes
 
