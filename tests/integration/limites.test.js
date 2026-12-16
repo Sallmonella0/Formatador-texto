@@ -229,3 +229,72 @@ test("trata encerramento inesperado do processo sem expor o erro", async t => {
     filho.kill("SIGTERM");
     await verificarErro(await resposta, 500, /processamento/);
 });
+
+test("valida opções versionadas e informa o campo incorreto antes de iniciar o processamento", async t => {
+    let pedidos = 0;
+    const { enviar } = await iniciar(t, {}, async () => {
+        pedidos++;
+        return { resultado: exemplo };
+    });
+    const opcoes = (config, dados) => ({ config: { versao: 1, ...config }, dados });
+    const invalidas = [
+        [{ extras: false }, /Campo desconhecido/],
+        [opcoes({ versao: 2 }), /Versão de configuração/],
+        [opcoes({ base: "nao-existe" }), /Perfil base/],
+        [opcoes({ estilos: { corpo: { negrito: 0 } } }), /Negrito/],
+        [opcoes({ estilos: { corpo: { tamanho: 11.333 } } }), /Tamanho/],
+        [opcoes({ estilos: { corpo: { fonte: "Variável" } } }), /Fonte/],
+        [opcoes({ estilos: { corpo: { cor: "FFFF0000" } } }), /Cor/],
+        [opcoes({ estilos: { corpo: { primeiraLinha: 1, recuoFrances: 1 } } }), /um recuo/],
+        [opcoes({ estilos: { corpo: { recuoDireito: 15 } } }), /[Oo]s recuos/],
+        [opcoes({ estilos: { erro: {} } }), /Campo desconhecido/],
+        [opcoes({ pagina: { formato: "a3", largura: 10 } }), /dimensões/],
+        [opcoes({ pagina: { formato: "personalizado", largura: 7, altura: 8, margens: { esquerda: 5 } } }), /margens/],
+        [opcoes({ pagina: { cabecalho: { texto: "Fictício" } } }), /Campo desconhecido/],
+        [opcoes({ pagina: { formato: "personalizado", largura: 20, altura: 20, cabecalho: { distancia: 10 }, rodape: { distancia: 10 } } }), /distâncias/],
+        [opcoes({}, null), /Dados do documento/],
+        [opcoes({}, { autores: "a".repeat(241) }), /240 caracteres/],
+        [opcoes({}, { autores: String.fromCharCode(0) }), /caracteres válidos/],
+        [{ dados: { autores: "Fictício" } }, /configuração com versão/],
+    ];
+    for (const [dados, mensagem] of invalidas) {
+        await verificarErro(await enviar(exemplo, {}, f => f.append("options", JSON.stringify(dados))), 400, mensagem);
+    }
+    assert.equal(pedidos, 0);
+    const resposta = await enviar(exemplo, {}, f => f.append("options", JSON.stringify(opcoes({
+        capa: false, estilos: { corpo: { negrito: false, primeiraLinha: 0 } },
+    }))));
+    assert.equal(resposta.status, 200);
+    await resposta.arrayBuffer();
+    assert.equal(pedidos, 1);
+});
+
+test("o teto de options comporta um perfil completo e textos no limite e conta bytes UTF-8", async t => {
+    const { PREDEFINICOES, categorias, dadosDocumento } = require("../../public/configuracao");
+    const config = structuredClone(PREDEFINICOES.abnt.configuracao);
+    for (const id of Object.keys(categorias)) Object.assign(config.estilos[id], {
+        fonte: "Times New Roman", tamanho: 71.5, recuoEsquerdo: 14.99, recuoDireito: 14.99,
+        primeiraLinha: 9.99, recuoFrances: 0, antes: 143.5, depois: 143.5, entrelinhas: 3.95,
+    });
+    Object.assign(config.pagina, {
+        formato: "personalizado", largura: 54.99, altura: 55, orientacao: "paisagem",
+        margens: { superior: 9.99, direita: 8.15, inferior: 9.99, esquerda: 5.74 },
+    });
+    const maximoTextoUTF8 = "漢".repeat(240);
+    const dados = Object.fromEntries(Object.keys(dadosDocumento).map(chave => [chave, maximoTextoUTF8]));
+    const options = JSON.stringify({
+        config, dados, title: maximoTextoUTF8, author: maximoTextoUTF8, institution: maximoTextoUTF8,
+    });
+    const tamanho = Buffer.byteLength(options);
+    assert.ok(tamanho > options.length);
+    assert.ok(tamanho < padrao.campo);
+    const { enviar } = await iniciar(t);
+    for (const limite of [tamanho, padrao.campo]) {
+        const preenchido = options + " ".repeat(limite - tamanho);
+        const resposta = await enviar(exemplo, {}, form => form.append("options", preenchido));
+        assert.equal(resposta.status, 200, resposta.status === 200 ? undefined : (await resposta.json()).error);
+        await resposta.arrayBuffer();
+    }
+    const acima = options + " ".repeat(padrao.campo - tamanho + 1);
+    await verificarErro(await enviar(exemplo, {}, form => form.append("options", acima)), 413, /campos/);
+});

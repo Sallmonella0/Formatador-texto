@@ -1,6 +1,6 @@
 {
   "name": "formare",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test",
@@ -12,7 +12,7 @@
     "test:integration": "node --test tests/integration/*.test.js",
     "test:e2e": "playwright test",
     "capture:ui": "node tests/e2e/capture.js",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=*.js --test-coverage-include=http/*.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=*.js --test-coverage-include=http/*.js --test-coverage-include=public/configuracao.js --test-coverage-include=public/perfis-locais.js",
     "examples": "node examples/gerar.js"
   },
   "dependencies": {

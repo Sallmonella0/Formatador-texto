@@ -2,6 +2,23 @@
 
 Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). As versões abaixo identificam o manifesto do projeto.
 
+## 1.2.0 — Personalização de documentos e perfis
+
+### Adicionado
+
+- Editor de tipografia e parágrafos por estilo, com restauração por seção e amostra tipográfica.
+- Geometria de página, margens espelhadas, cabeçalho, rodapé, numeração e capa e folha de rosto independentes.
+- Predefinições Relatório técnico, Documento profissional e Escolar. Perfis locais editáveis com favoritos, padrão, última configuração e arquivos JSON versionados. [Perfis](docs/perfis.md)
+
+### Alterado
+
+- A rota de formatação admite configuração versionada e dados de exportação. Chamadas legadas com `style`, `title`, `author` e `institution` mantêm o fluxo compatível. [API HTTP](docs/api.md)
+- A validação de opções HTTP, a resolução da configuração, as unidades e a geração de seções têm responsabilidades separadas. A equivalência entre exportações é verificada nas partes internas do DOCX. [Decisões](docs/DECISIONS.md#adr-0011--comparar-o-conteúdo-do-pacote-docx-entre-exportações)
+
+### Corrigido
+
+- A interface omite elementos iniciais vazios e respeita a hierarquia de títulos explícitos até o nível 5, incluindo `Heading3`.
+
 ## 1.1.0 — Identidade e experiência FORMARE
 
 ### Adicionado

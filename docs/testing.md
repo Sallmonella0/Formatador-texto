@@ -28,6 +28,23 @@ Em Linux, `npx playwright install --with-deps chromium` instala Chromium e as de
 
 ## Capturas reproduzíveis
 
-[Abertura](capturas/documento.png) · [Formatação em desktop](capturas/desktop.png) · [Configuração da capa](capturas/configuracoes.png) · [Exportação](capturas/exportacao.png) · [Formatação em celular](capturas/mobile.png)
+[Editor em desktop](capturas/editor-desktop.png) · [Editor em celular](capturas/editor-mobile.png)
 
-As telas resultam de interações com o aplicativo executado localmente. O desktop foi capturado a 1366 × 768 px. A captura de celular mostra a página inteira em uma viewport de 390 px de largura. As amostras no [roteiro manual](../examples/) permitem repetir a validação em um editor.
+O comando `npm run capture:ui` abre a aplicação local, duplica ABNT com o nome Relatório de campo e ajusta o perfil na interface. A captura em desktop usa viewport de 1366 × 768 px. A captura em celular usa emulação de iPhone 13 com viewport de 390 × 844 px. As imagens incluem o conteúdo abaixo da primeira tela. O parâmetro `-- --fluxo` acrescenta as outras etapas à captura. [Script de captura](../tests/e2e/capture.js) · [Roteiro com arquivos fictícios](../examples/)
+
+## Validação da 1.2.0
+
+| Recurso | Verificação | Evidência | Limitação |
+| --- | --- | --- | --- |
+| Perfis locais | Preferências migradas, restauração, nomes duplicados, reabertura, versão e limite UTF-8 do JSON | [Unidade](../tests/unit/perfis-locais.test.js) | A persistência depende do armazenamento do navegador. |
+| Relatório de campo | Parágrafos em ordem, sem seção inicial vazia, com estilos e recuos aplicados | [Amostra de irrigação](../tests/integration/irrigacao.test.js) · [Estilos no OOXML](../tests/unit/estilos-v12.test.js) | A estrutura rica da entrada pode se perder. |
+| Página e elementos iniciais | Dimensões, margens, campos PAGE, quatro combinações de folhas e nenhuma folha vazia na configuração moderna | [Testes OOXML](../tests/unit/secoesDocx.test.js) · [LibreOfficeDev](SESSION_LOG.md#session-0006--formare-120) | A renderização visual foi medida nas amostras fictícias. |
+| Compatibilidade | Campos antigos e ausência de `options`, cabeçalho de autoria em APA e Personalizado e numeração histórica | [Amostra HTTP](../tests/integration/irrigacao.test.js) · [Referência do gerador](../tests/unit/estilos-v12.test.js) | A capa histórica pode ficar vazia. |
+| Equivalência OOXML | Integridade, conjunto de partes e seus conteúdos, com horários de geração normalizados | [Teste de repetição](../tests/integration/irrigacao.test.js) · [ADR-0011](DECISIONS.md#adr-0011--comparar-o-conteúdo-do-pacote-docx-entre-exportações) | Bytes do contêiner ZIP podem variar. |
+| Navegador | Downloads de perfis, gerenciamento local, teclado, foco e largura do editor | [Roteiros Playwright](../tests/e2e/) · [Capturas](#capturas-reproduzíveis) | Celular é emulado em navegador. |
+
+- No Node.js 24.22.3 passaram `npm ci`, lint, 95 testes Node.js, cobertura, build, comparação byte a byte do CSS regenerado e inicialização com `npm start`. A verificação HTTP confirmou loopback, limite de 20 MiB, `Cache-Control: no-store` e resposta 403 a uma origem externa.
+- A cobertura do servidor e do núcleo, incluindo os módulos compartilhados de configuração e perfis, atingiu 98,70% de linhas, 94,41% de ramos e 97,90% de funções. A interação da interface foi exercitada pela suíte de navegador.
+- Os 18 testes passaram no Chromium 156. O editor foi exercitado em 320, 390, 768 e 1366 px, com zoom de 200%, nomes longos, interação por teclado e verificação de que as ações inferiores deixam o foco visível.
+- Firefox e WebKit foram solicitados ao Playwright. Os binários estavam ausentes e os espelhos de instalação retornaram HTTP 403, impedindo o início dos cenários nos dois motores.
+- O PR identifica o SHA validado remotamente e a situação da integração. [Registro da sessão](SESSION_LOG.md#session-0006--formare-120)

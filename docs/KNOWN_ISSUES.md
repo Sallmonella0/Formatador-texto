@@ -38,8 +38,13 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Observado.** O conteúdo textual da célula vira parágrafo. Imagem e itálico somem, a quebra de página vira quebra de linha e `Heading3` vira `Heading2`. O modelo intermediário também não representa listas, destinos de links, cabeçalhos, rodapés nem estilos originais completos.
 - **Solução temporária.** Guardar o original e usar a saída como reconstrução textual quando a estrutura original tiver importância.
 - **Estado na 1.1.0.** A interface e o guia avisam sobre a perda antes do envio. A preservação estrutural segue prevista na v1.3. [Analisador](../analisarDocx.js#L32-L55) · [Gerador](../formatDocx.js#L24-L51) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
+- **Estado na 1.2.0.** `Heading3` mantém o nível. A amostra fictícia de irrigação verifica 52 blocos na ordem, incluindo texto das 24 células, tabulação, quebra de linha e caracteres especiais. A reconstrução ainda pode perder a estrutura da tabela, numeração automática, ênfase original, quebras de página, imagens, equações, destinos de links, estilos locais, seções, cabeçalhos, rodapés e notas vinculadas. A geração de cabeçalhos e rodapés configurados e o estilo de parágrafo de notas estão no escopo da 1.2. [Amostra](../tests/fixtures/irrigacao.js) · [Teste HTTP](../tests/integration/irrigacao.test.js) · [Roadmap](../ROADMAP.md#13--preservação-documental)
 
 ## KI-004 — Capa vazia e perfis parciais
+
+**Estado na 1.2.0.** A interface e a configuração versionada omitem folhas iniciais vazias. Capa e folha de rosto podem ser usadas de forma independente e a numeração tem posição, início e visibilidade configuráveis. Chamadas legadas conservam a seção inicial histórica. ABNT e APA continuam predefinições parciais. [API](api.md) · [Seções](../tests/unit/secoesDocx.test.js)
+
+### Registro original de KI-004 na 1.0.0
 
 - **Tipo, severidade, versão e estado.** Limitação conhecida e confirmada, média, `1.0.0`, aberta.
 - **Descrição e reprodução.** Formatar um documento ABNT fictício com todos os campos de capa vazios e abri-lo no LibreOffice. A capa sempre é criada e os perfis são conjuntos fixos de parâmetros.
@@ -50,6 +55,10 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Correção planejada.** Formalizar opções de capa e numeração na v1.2 e validar requisitos acadêmicos na v1.4. [Classificação](../analisarDocx.js#L5-L29) · [Capa e seções](../formatDocx.js#L53-L101)
 
 ## KI-005 — DOCX varia entre execuções
+
+**Estado na 1.2.0.** A decisão de equivalência semântica está registrada e coberta por teste de exportações repetidas. O ZIP e os horários de geração podem variar entre exportações. [ADR-0011](DECISIONS.md#adr-0011--comparar-o-conteúdo-do-pacote-docx-entre-exportações) · [Validação de OOXML](../tests/integration/irrigacao.test.js)
+
+### Registro original de KI-005 na 1.0.0
 
 - **Tipo, severidade, versão e estado.** Limitação confirmada, alta quando há requisito de igualdade binária, `1.0.0`, aberta.
 - **Descrição e reprodução.** Gerar dois DOCX independentes com a mesma entrada fictícia e as mesmas opções, em instantes diferentes. Comparar SHA-256 e as partes descompactadas.

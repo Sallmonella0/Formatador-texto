@@ -22,7 +22,7 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.1 — Identidade visual e experiência do usuário
 
-- **Estado.** Implementação da `1.1.0` validada em Node.js 24 e no Chromium. O [registro da sessão](docs/SESSION_LOG.md#session-0005--formare-110) acompanha a integração.
+- **Estado.** Integrado em `ba1c7a2`. [PR #6](https://github.com/Sallmonella0/Formatador-texto/pull/6) · [Registro da sessão](docs/SESSION_LOG.md#session-0005--formare-110)
 - **Objetivo.** Apresentar o produto como FORMARE e tornar o fluxo de seleção e exportação mais claro e acessível.
 - **Entregas.** Identidade grafite e vermelha, interface responsiva, teclado, arraste, estados acessíveis, preferências locais e avisos sobre perda de estrutura. Node.js 24 declarado, `.next` removido do versionamento, CSS verificado na CI e roteiro de navegador automatizado.
 - **Validação.** Seleção, troca, remoção, configuração de capa, erros e downloads das três predefinições passam pela interface. A suíte HTTP cobre a compatibilidade da rota e os controles da 1.0.1. [Testes](docs/testing.md) · [Guia e capturas](README.md)
@@ -30,12 +30,11 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.2 — Personalização
 
-- **Estado.** Planejado.
-- **Objetivo.** Permitir personalização sem alterar o comportamento dos perfis existentes por padrão.
-- **Funcionalidades previstas.** Fontes, margens, espaçamentos, recuos, alinhamentos e perfis de configuração.
-- **Dependências.** Fluxo de opções da 1.1 e asserções de referência para os perfis da 1.0.
-- **Critérios de conclusão.** Validar unidades, limites, valores padrão e as opções existentes (`style`, `title`, `author`, `institution`). Confirmar no OOXML as propriedades aplicadas e manter testes de regressão dos três perfis. Definir se o determinismo exige equivalência das partes relevantes do OOXML ou igualdade binária do DOCX.
-- **Pendências.** Separar validação HTTP, resolução de perfis e geração. Tornar explícitas as políticas de parágrafo, capa, cabeçalho e numeração, hoje parcialmente dependentes da identidade do objeto de estilo. Se a igualdade binária for exigida, controlar metadados, datas e ordem das entradas ZIP. [Perfis atuais e limitações](docs/KNOWN_ISSUES.md#ki-004--capa-vazia-e-perfis-parciais)
+- **Estado.** Implementação na branch `feat/formare-v1.2.0`. A situação da CI e da integração consta no PR. [Registro da sessão](docs/SESSION_LOG.md#session-0006--formare-120)
+- **Objetivo.** Personalizar documentos e guardar perfis reutilizáveis, com compatibilidade para clientes legados.
+- **Entregas.** Seis predefinições, estilos de texto independentes, dimensões e elementos de página, capa e folha de rosto opcionais, perfis locais e JSON com versão. [Perfis](docs/perfis.md)
+- **Critérios de conclusão.** Verificar efeitos no OOXML, os limites e as chamadas antigas, o fluxo do navegador, a equivalência semântica das exportações e o check obrigatório `formatador-docx`. [Testes](docs/testing.md) · [API](docs/api.md) · [Equivalência](docs/DECISIONS.md#adr-0011--comparar-o-conteúdo-do-pacote-docx-entre-exportações)
+- **Limitações.** ABNT e APA são predefinições parciais. A reconstrução conserva a ordem textual dos casos cobertos e mantém as perdas estruturais registradas. [Problemas conhecidos](docs/KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
 
 ## 1.3 — Preservação documental
 

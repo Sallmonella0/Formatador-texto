@@ -4,11 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FORMARE — Formatação local de documentos DOCX</title>
-    <meta name="description" content="Formate documentos DOCX no servidor local com o FORMARE. Escolha um perfil, configure a capa e baixe uma nova cópia.">
+    <meta name="description" content="Formate documentos DOCX no servidor local com o FORMARE. Escolha um perfil, configure o documento e baixe uma nova cópia.">
     <link rel="icon" href="/public/assets/brand/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/public/assets/brand/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="/public/assets/brand/favicon-192.png">
     <link rel="stylesheet" href="/public/styles.css">
+    <script defer src="/public/configuracao.js"></script>
+    <script defer src="/public/perfis-locais.js"></script>
+    <script defer src="/public/editor.js"></script>
     <script defer src="/script.js"></script>
 </head>
 <body>
@@ -78,8 +81,26 @@
                 <input type="search" id="search" hidden placeholder="Buscar perfil (/)" aria-label="Buscar perfil">
                 <span id="count" class="mono" aria-live="polite"></span>
             </div>
+            <p id="storage-warning" class="notice" role="status" hidden></p>
             <fieldset id="profiles"><legend class="sr-only">Perfil de formatação</legend></fieldset>
             <p id="empty" hidden>Nenhum perfil encontrado. Selecione Todos ou marque a estrela de um perfil.</p>
+            <div class="profile-tools" aria-label="Gerenciar perfis" role="group">
+                <button type="button" id="create-profile">Criar perfil</button>
+                <button type="button" id="duplicate-profile">Duplicar perfil</button>
+                <button type="button" id="default-profile">Definir como padrão</button>
+                <button type="button" id="last-profile" hidden>Usar última configuração</button>
+                <details class="profile-more">
+                    <summary>Mais opções de perfil</summary>
+                    <div class="profile-tools">
+                        <button type="button" id="rename-profile">Renomear perfil</button>
+                        <button type="button" id="restore-profile">Restaurar perfil</button>
+                        <button type="button" id="delete-profile">Excluir perfil</button>
+                        <button type="button" id="export-profile">Exportar perfil JSON</button>
+                        <button type="button" id="import-profile">Importar perfil JSON</button>
+                    </div>
+                </details>
+                <input type="file" id="import-picker" accept=".json,application/json" aria-label="Arquivo de perfil JSON" hidden>
+            </div>
             <template id="card">
                 <div class="card">
                     <label>
@@ -92,14 +113,74 @@
                 </div>
             </template>
         </div>
-        <div data-page hidden class="panel">
-            <h2>Dados da capa</h2>
-            <p>A capa é sempre criada. Os campos são opcionais e ficam em branco se você não os preencher.</p>
-            <div class="fields">
-                <label>Título<input id="input-title" autocomplete="off"></label>
-                <label>Autor<input id="input-author" autocomplete="off"></label>
-                <label>Instituição<input id="input-institution" autocomplete="off"></label>
-            </div>
+        <div data-page hidden>
+            <section class="panel config-intro" aria-labelledby="config-title">
+                <div>
+                    <h2 id="config-title">Perfil de formatação</h2>
+                    <p id="config-description"></p>
+                </div>
+                <button type="button" id="edit-profile" aria-controls="editor" aria-expanded="false">Personalizar perfil</button>
+            </section>
+            <section id="editor" class="panel" aria-labelledby="editor-title" hidden>
+                <div class="editor-heading">
+                    <h2 id="editor-title" tabindex="-1">Personalização do documento</h2>
+                    <label for="style-category">Estilo de texto
+                        <select id="style-category" aria-describedby="style-help"></select>
+                    </label>
+                </div>
+                <p id="style-help">Cada estilo tem suas próprias configurações. A fonte pode ser substituída pelo editor de destino.</p>
+                <div class="editor-layout">
+                    <div class="editor-accordions">
+                        <details id="editor-texto" open>
+                            <summary>Tipografia <span class="editor-values"></span></summary>
+                            <div class="editor-fields"></div>
+                            <button type="button">Restaurar tipografia</button>
+                        </details>
+                        <details id="editor-paragrafo">
+                            <summary>Parágrafos <span class="editor-values"></span></summary>
+                            <div class="editor-fields"></div>
+                            <button type="button">Restaurar parágrafos</button>
+                        </details>
+                        <details id="editor-pagina">
+                            <summary>Página e numeração <span class="editor-values"></span></summary>
+                            <div class="editor-fields"></div>
+                            <button type="button">Restaurar página</button>
+                        </details>
+                        <details id="editor-preliminares">
+                            <summary>Capa e folha de rosto <span class="editor-values"></span></summary>
+                            <div class="editor-fields"></div>
+                            <button type="button">Restaurar elementos iniciais</button>
+                        </details>
+                    </div>
+                    <aside class="type-sample">
+                        <h3>Amostra tipográfica</h3>
+                        <p>Texto fictício com o estilo selecionado, sem paginação.</p>
+                        <div id="sample-paper"><p id="sample-text">As primeiras medições do jardim Aurora indicam que o solo permanece úmido nas áreas sombreadas.</p></div>
+                    </aside>
+                </div>
+                <div class="profile-tools editor-actions">
+                    <button type="button" id="cancel-edit">Cancelar alterações</button>
+                    <button type="button" id="apply-edit">Aplicar nesta exportação</button>
+                    <button type="button" id="save-edit">Salvar alterações</button>
+                </div>
+            </section>
+            <section class="panel document-data" aria-labelledby="data-title">
+                <h2 id="data-title">Dados do documento</h2>
+                <p>Estes dados são opcionais e ficam nesta sessão. Uma folha sem conteúdo é omitida.</p>
+                <div id="cover-data">
+                    <div class="fields">
+                        <label>Título<input id="input-title" autocomplete="off" maxlength="240"></label>
+                        <label>Autor<input id="input-author" autocomplete="off" maxlength="240"></label>
+                        <label>Instituição<input id="input-institution" autocomplete="off" maxlength="240"></label>
+                    </div>
+                    <details class="document-more">
+                        <summary>Mais dados da capa e folha de rosto</summary>
+                        <div class="fields" id="extra-data"></div>
+                    </details>
+                </div>
+                <div class="fields" id="band-data"></div>
+                <p id="data-inactive" hidden>Ative capa, folha de rosto, cabeçalho ou rodapé na personalização para inserir os dados correspondentes.</p>
+            </section>
         </div>
         <div data-page hidden class="panel">
             <h2>Resumo da formatação</h2>
@@ -111,7 +192,7 @@
             </dl>
             <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O processamento ocorre em memória no servidor local.</p>
         </div>
-        <p id="loss" class="notice"><svg aria-hidden="true"><use href="#warning"/></svg>Guarde o original. O servidor local reconstrói o texto e pode perder imagens, tabelas, estilos e quebras.</p>
+        <p id="loss" class="notice"><svg aria-hidden="true"><use href="#warning"/></svg>Guarde o original. A reconstrução pode perder imagens, tabelas, listas, ênfase, estilos e quebras de página.</p>
         <p id="error" role="alert" tabindex="-1"></p>
         <p id="status" role="status"></p>
         <div class="panel actions">
@@ -131,15 +212,27 @@
     <dialog id="preferences" aria-labelledby="preferences-title">
         <h2 id="preferences-title">Preferências</h2>
         <label class="flex items-center gap-3"><input type="checkbox" id="compact">Modo compacto</label>
-        <p>Reduz os espaços entre os elementos. Seu navegador salva a aparência e os favoritos neste dispositivo.</p>
+        <p>Reduz os espaços entre os elementos. Seu navegador salva a aparência, os perfis e os favoritos neste dispositivo.</p>
         <form method="dialog"><button>Fechar</button></form>
     </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
         <h2 id="guide-title">Ajuda do FORMARE</h2>
         <p>Selecione um DOCX com texto, escolha o perfil com as setas do teclado ou com um clique e preencha os dados da capa. Revise e baixe a nova cópia.</p>
-        <p>ABNT e APA são predefinições parciais. Confira as exigências da sua instituição. Personalizado usa parâmetros fixos.</p>
+        <p>ABNT e APA são predefinições parciais. Confira as exigências da sua instituição. Duplique uma predefinição para salvar suas próprias configurações.</p>
         <p>Mantenha uma cópia do original. O documento é reconstruído a partir do texto no servidor local. Imagens, tabelas, estilos e quebras podem se perder.</p>
         <form method="dialog"><button>Fechar</button></form>
+    </dialog>
+    <dialog id="profile-name-dialog" aria-labelledby="profile-name-title">
+        <h2 id="profile-name-title"></h2>
+        <form id="profile-name-form">
+            <label for="profile-name">Nome do perfil</label>
+            <input id="profile-name" type="text" maxlength="80" required autocomplete="off">
+            <p id="name-error" aria-live="polite"></p>
+            <div class="profile-tools">
+                <button type="button" id="close-name">Cancelar</button>
+                <button type="submit" id="confirm-name"></button>
+            </div>
+        </form>
     </dialog>
 </body>
 </html>

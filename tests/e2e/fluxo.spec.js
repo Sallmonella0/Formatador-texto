@@ -1,11 +1,12 @@
-/* global DataTransfer, document, getComputedStyle */
+/* global DataTransfer, document, getComputedStyle, innerHeight, innerWidth */
 
 const { readFile } = require("node:fs/promises");
 const { test: base, expect } = require("@playwright/test");
-const { abrirDocx, atributo } = require("../fixtures/xml");
+const { atributo, elementos } = require("../fixtures/xml");
 const {
     iniciarAplicacao, arquivoFicticio, continuar, baixar, seletorArquivo, perfil,
     preencherCapa, capaFicticia, paragrafosFicticios,
+    personalizar, duplicarPerfil, abrirSecao, ajustarRelatorio, lerDownload,
 } = require("./support");
 
 const test = base.extend({
@@ -27,7 +28,7 @@ const test = base.extend({
 const larguras = [320, 360, 390, 412, 768, 1024, 1280, 1366, 1440, 1920, 2560];
 const titulo = page => page.getByRole("heading", { level: 1 });
 const voltar = page => page.getByRole("button", { name: "Voltar", exact: true });
-const mensagemErro = page => page.getByRole("alert");
+const mensagemErro = page => page.locator("#error");
 const areaEnvio = page => page.locator("#upload-label");
 
 async function avancarParaExportacao(page, arquivo) {
@@ -181,7 +182,14 @@ test("bloqueia segundo envio durante o pedido e anuncia atividade", async ({ pag
     }
 });
 
-for (const [nome, fonte] of [["ABNT", "Times New Roman"], ["APA", "Arial"], ["Personalizado", "Calibri"]]) {
+for (const [nome, fonte, tamanho, temCapa] of [
+    ["ABNT", "Times New Roman", "24", true],
+    ["APA", "Arial", "22", true],
+    ["Relatório técnico", "Cambria", "22", true],
+    ["Documento profissional", "Calibri", "22", false],
+    ["Escolar", "Arial", "24", true],
+    ["Personalizado", "Calibri", "26", true],
+]) {
     test("faz upload e baixa DOCX válido com o perfil " + nome, async ({ page, endereco, arquivo }) => {
         const pedidosExternos = [];
         let uploads = 0;
@@ -197,7 +205,7 @@ for (const [nome, fonte] of [["ABNT", "Times New Roman"], ["APA", "Arial"], ["Pe
         await page.keyboard.press("Space");
         await expect(perfil(page, nome)).toBeChecked();
         await continuar(page).click();
-        await preencherCapa(page);
+        if (temCapa) await preencherCapa(page);
         await continuar(page).click();
 
         await expect(titulo(page)).toHaveText("Revise e exporte");
@@ -211,12 +219,16 @@ for (const [nome, fonte] of [["ABNT", "Times New Roman"], ["APA", "Arial"], ["Pe
 
         const resultado = await download;
         expect(resultado.suggestedFilename()).toMatch(/\.docx$/i);
-        const { corpo, capa } = await abrirDocx(await readFile(await resultado.path()));
+        const { corpo, estilo, preliminares, secoes } = await lerDownload(resultado);
         expect(corpo.map(paragrafo => paragrafo.textContent)).toEqual(paragrafosFicticios);
-        expect(capa.map(paragrafo => paragrafo.textContent)).toEqual([
-            capaFicticia.institution, capaFicticia.title, capaFicticia.author,
-        ]);
-        expect(atributo(corpo[1], "w:rFonts", "w:ascii")).toBe(fonte);
+        expect(preliminares).toEqual(temCapa ? [
+            capaFicticia.institution, capaFicticia.author, capaFicticia.title,
+        ] : []);
+        expect(secoes).toHaveLength(temCapa ? 2 : 1);
+        const corpoId = atributo(corpo[1], "w:pStyle", "w:val");
+        expect(corpoId).toBe("FormareCorpo");
+        expect(atributo(estilo(corpoId), "w:rFonts", "w:ascii")).toBe(fonte);
+        expect(atributo(estilo(corpoId), "w:sz", "w:val")).toBe(tamanho);
         expect(uploads).toBe(1);
         expect(pedidosExternos).toEqual([]);
     });
@@ -265,7 +277,7 @@ test("persiste tema, densidade e favoritos e fecha diálogos com Escape", async 
 
     await seletorArquivo(page).setInputFiles(arquivo);
     await continuar(page).click();
-    await expect(page.getByText("3 perfis", { exact: true })).toBeVisible();
+    await expect(page.getByText("6 perfis", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Favoritar APA", exact: true }).click();
     await page.getByRole("button", { name: "Favoritos", exact: true }).click();
     await expect(perfil(page, "APA")).toBeVisible();
@@ -337,4 +349,212 @@ test("mantém controles acessíveis com zoom CSS a 200% e em viewport equivalent
         await expect(baixar(page)).toBeEnabled();
         await esperarLarguraSemRolagem(page, largura);
     }
+});
+
+test("duplica ABNT, exporta o relatório de campo herdando estilos e guarda apenas o perfil", async ({ page, endereco, arquivo }) => {
+    const nome = "Relatório de campo";
+    await page.goto(endereco);
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await duplicarPerfil(page, nome);
+    await continuar(page).click();
+    await preencherCapa(page);
+    await ajustarRelatorio(page);
+    await expect(page.locator("#sample-text")).toHaveCSS("font-family", "Georgia, serif");
+    await page.getByRole("combobox", { name: "Estilo de texto", exact: true }).selectOption("nivel1");
+    await expect(page.locator("#estilo-fonte")).toHaveValue("Times New Roman");
+    await page.getByRole("combobox", { name: "Estilo de texto", exact: true }).selectOption("corpo");
+    await expect(page.locator("#estilo-fonte")).toHaveValue("Georgia");
+
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await continuar(page).click();
+    const download = page.waitForEvent("download");
+    await baixar(page).click();
+    const { corpo, estilo, preliminares, secoes } = await lerDownload(await download);
+    expect(preliminares).toEqual([]);
+    expect(secoes).toHaveLength(1);
+    expect(corpo.map(p => p.textContent)).toEqual(paragrafosFicticios);
+    const corpoId = atributo(corpo[1], "w:pStyle", "w:val");
+    const corpoEstilo = estilo(corpoId);
+    expect(corpoId).toBe("FormareCorpo");
+    expect(elementos(corpo[1], "w:rFonts")).toHaveLength(0);
+    expect(atributo(corpoEstilo, "w:rFonts", "w:ascii")).toBe("Georgia");
+    expect(atributo(corpoEstilo, "w:sz", "w:val")).toBe("22");
+    expect(atributo(corpoEstilo, "w:spacing", "w:line")).toBe("360");
+    expect(atributo(corpoEstilo, "w:spacing", "w:lineRule")).toBe("auto");
+    expect(Math.abs(Number(atributo(corpoEstilo, "w:ind", "w:firstLine")) - 709)).toBeLessThanOrEqual(1);
+    expect(Math.abs(Number(atributo(secoes[0], "w:pgMar", "w:left")) - 1984)).toBeLessThanOrEqual(1);
+    expect(atributo(estilo("Heading1"), "w:rFonts", "w:ascii")).toBe("Times New Roman");
+
+    const armazenamento = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+    for (const dado of [arquivo.name, ...Object.values(capaFicticia)]) expect(armazenamento).not.toContain(dado);
+
+    await page.reload();
+    await expect(page.locator("#filename")).toBeEmpty();
+    await expect(continuar(page)).toBeDisabled();
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await perfil(page, nome).focus();
+    await page.keyboard.press("Space");
+    await continuar(page).click();
+    await expect(page.locator("#input-author")).toHaveValue("");
+    await expect(page.locator("#input-institution")).toHaveValue("");
+    await personalizar(page).click();
+    await expect(page.locator("#estilo-fonte")).toHaveValue("Georgia");
+    await expect(page.locator("#estilo-tamanho")).toHaveValue("11");
+    await expect(page.locator("#estilo-entrelinhas")).toHaveValue("1.5");
+    await expect(page.locator("#estilo-primeiraLinha")).toHaveValue("1.25");
+    await expect(page.locator("#margens-esquerda")).toHaveValue("3.5");
+    await expect(page.locator("#perfil-capa")).not.toBeChecked();
+    await expect(page.locator("#perfil-folhaRosto")).not.toBeChecked();
+
+    await page.getByRole("button", { name: "Cancelar alterações", exact: true }).click();
+    await voltar(page).click();
+    await perfil(page, "ABNT").focus();
+    await page.keyboard.press("Space");
+    await continuar(page).click();
+    await personalizar(page).click();
+    await expect(page.locator("#estilo-fonte")).toHaveValue("Times New Roman");
+    await expect(page.locator("#estilo-tamanho")).toHaveValue("12");
+    await expect(page.locator("#margens-esquerda")).toHaveValue("3");
+    await expect(page.locator("#perfil-capa")).toBeChecked();
+    await page.getByRole("button", { name: "Cancelar alterações", exact: true }).click();
+    await voltar(page).click();
+    await page.getByRole("button", { name: "Usar última configuração", exact: true }).click();
+    await expect(perfil(page, nome)).toBeChecked();
+});
+
+test("editor valida a geometria, restaura uma seção e confirma antes de descartar", async ({ page, endereco, arquivo }) => {
+    await page.goto(endereco);
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await duplicarPerfil(page, "Amostra de restauração");
+    await continuar(page).click();
+    await personalizar(page).click();
+    const fonte = page.locator("#estilo-fonte");
+    await fonte.selectOption("Georgia");
+    await abrirSecao(page, "#editor-pagina");
+    await page.locator("#margens-esquerda").fill("15");
+    await page.locator("#margens-direita").fill("15");
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await expect(mensagemErro(page)).toContainText(/margen|página/i);
+    await expect(mensagemErro(page)).toHaveRole("alert");
+    await expect(mensagemErro(page)).toBeFocused();
+    await page.getByRole("button", { name: "Restaurar página", exact: true }).click();
+    await expect(page.locator("#margens-esquerda")).toHaveValue("3");
+    await expect(page.locator("#margens-direita")).toHaveValue("2");
+    await expect(fonte).toHaveValue("Georgia");
+    await page.getByRole("button", { name: "Restaurar tipografia", exact: true }).click();
+    await expect(fonte).toHaveValue("Times New Roman");
+
+    await fonte.selectOption("Georgia");
+    const cancelar = page.getByRole("button", { name: "Cancelar alterações", exact: true });
+    const confirmar = async (acao, aceitar) => {
+        const dialogo = page.waitForEvent("dialog");
+        const clique = acao.click();
+        const aviso = await dialogo;
+        expect(aviso.type()).toBe("confirm");
+        expect(aviso.message()).toMatch(/descartar|alterações/i);
+        if (aceitar) await aviso.accept();
+        else await aviso.dismiss();
+        await clique;
+    };
+    await confirmar(cancelar, false);
+    await expect(fonte).toHaveValue("Georgia");
+    await voltar(page).click();
+    await continuar(page).click();
+    await expect(fonte).toBeVisible();
+    await expect(fonte).toHaveValue("Georgia");
+    await confirmar(cancelar, true);
+    await expect(fonte).toBeHidden();
+    await expect(personalizar(page)).toBeFocused();
+    await personalizar(page).click();
+    await expect(fonte).toHaveValue("Times New Roman");
+});
+
+test("editor com nome longo cabe em 320, 390, 768 e 1366 px e mantém o foco descoberto", async ({ page, endereco, arquivo }) => {
+    await page.goto(endereco);
+    await seletorArquivo(page).setInputFiles({ ...arquivo, name: "a".repeat(205) + ".docx" });
+    await continuar(page).click();
+    await duplicarPerfil(page, "L".repeat(80));
+    await continuar(page).click();
+    await personalizar(page).click();
+    await expect(page.locator("#editor-title")).toBeFocused();
+    await page.keyboard.press("Tab");
+    const categoria = page.getByRole("combobox", { name: "Estilo de texto", exact: true });
+    await expect(categoria).toBeFocused();
+    await expect(categoria).toHaveValue("corpo");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#estilo-fonte")).toBeFocused();
+    await expect(page.locator("#estilo-fonte")).toHaveAccessibleName("Fonte");
+    await abrirSecao(page, "#editor-pagina");
+    const margem = page.locator("#margens-esquerda");
+    for (const largura of [320, 390, 768, 1366]) {
+        await page.setViewportSize({ width: largura, height: 768 });
+        await esperarLarguraSemRolagem(page, largura);
+        await margem.evaluate(campo => campo.scrollIntoView({ block: "center" }));
+        await margem.focus();
+        await expect(margem).toBeFocused();
+        await expect.poll(() => margem.evaluate(campo => {
+            const { x, y, width, height } = campo.getBoundingClientRect();
+            const centroX = x + width / 2;
+            const centroY = y + height / 2;
+            return centroX >= 0 && centroX < innerWidth && centroY >= 0 && centroY < innerHeight &&
+                campo.contains(document.elementFromPoint(centroX, centroY));
+        })).toBe(true);
+    }
+    await page.evaluate(() => { document.documentElement.style.zoom = "2"; });
+    await esperarLarguraSemRolagem(page, 1366);
+    await margem.scrollIntoViewIfNeeded();
+    await margem.focus();
+    await expect(margem).toBeFocused();
+});
+
+test("gerencia, exporta e importa perfis JSON sem gravar autoria nem substituir um perfil", async ({ page, endereco, arquivo }) => {
+    await page.goto(endereco);
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await duplicarPerfil(page, "Caderno de ensaio");
+    await continuar(page).click();
+    await preencherCapa(page);
+    await voltar(page).click();
+    const painel = page.locator(".profile-more");
+    await painel.locator("summary").click();
+    const baixarPerfil = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Exportar perfil JSON", exact: true }).click();
+    const json = await readFile(await (await baixarPerfil).path(), "utf8");
+    const exportado = JSON.parse(json);
+    expect(exportado).toMatchObject({ esquema: "formare-perfil", versao: 1, nome: "Caderno de ensaio" });
+    for (const dado of [arquivo.name, ...Object.values(capaFicticia)]) expect(json).not.toContain(dado);
+
+    const entrada = page.locator("#import-picker");
+    await entrada.setInputFiles({ name: "perfil-invalido.json", mimeType: "application/json", buffer: Buffer.from("{") });
+    await expect(mensagemErro(page)).not.toBeEmpty();
+    await expect(perfil(page, "Caderno de ensaio")).toBeChecked();
+
+    await entrada.setInputFiles({ name: "perfil-valido.json", mimeType: "application/json", buffer: Buffer.from(json) });
+    await expect(page.getByText("8 perfis", { exact: true })).toBeVisible();
+    await expect(perfil(page, "Caderno de ensaio")).not.toBeChecked();
+
+    await page.getByRole("button", { name: "Renomear perfil", exact: true }).click();
+    const dialogo = page.getByRole("dialog");
+    await dialogo.getByLabel("Nome do perfil", { exact: true }).fill("Caderno de ensaio");
+    await dialogo.getByRole("button", { name: "Renomear", exact: true }).click();
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.locator("#name-error")).not.toBeEmpty();
+    await dialogo.getByLabel("Nome do perfil", { exact: true }).fill("Caderno importado");
+    await dialogo.getByRole("button", { name: "Renomear", exact: true }).click();
+    await expect(perfil(page, "Caderno importado")).toBeChecked();
+
+    await page.getByRole("button", { name: "Definir como padrão", exact: true }).click();
+    await page.reload();
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await expect(perfil(page, "Caderno importado")).toBeChecked();
+    await page.locator(".profile-more summary").click();
+    page.once("dialog", dialogo => dialogo.accept());
+    await page.getByRole("button", { name: "Excluir perfil", exact: true }).click();
+    await expect(perfil(page, "Caderno importado")).toHaveCount(0);
+    await expect(perfil(page, "ABNT")).toBeChecked();
 });

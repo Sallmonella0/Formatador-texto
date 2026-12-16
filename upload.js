@@ -1,13 +1,6 @@
 const busboy = require("busboy");
 
-function lerOpcoes(valor) {
-    const opcoes = JSON.parse(valor ?? "{}");
-    if (!opcoes || typeof opcoes !== "object" || Array.isArray(opcoes)) return null;
-    const { style = "abnt", title = "", author = "", institution = "" } = opcoes;
-    if (!["abnt", "apa", "custom"].includes(style)) return null;
-    if (![title, author, institution].every(campo => typeof campo === "string")) return null;
-    return { style, title, author, institution };
-}
+const { lerOpcoes } = require("./http/opcoes");
 
 const excessivo = { status: 413, error: "Envie um único DOCX de até 20 MiB e reduza os campos do formulário." };
 const invalido = { status: 400, error: "Arquivo ou opções inválidos." };
@@ -50,8 +43,9 @@ async function receber(req, limites, signal) {
         form.on("fieldsLimit", exceder);
         form.on("error", () => terminar(invalido));
         form.on("field", (campo, valor, info) => {
-            if (info.valueTruncated) return exceder();
-            if (campo === "options") opcoes = valor;
+            if (info.valueTruncated || Buffer.byteLength(valor, "utf8") > limites.campo) return exceder();
+            if (campo !== "options") return terminar({ status: 400, error: "Envie apenas o campo options junto ao arquivo." });
+            opcoes = valor;
         });
         form.on("file", (campo, fluxo, info) => {
             fluxo.on("error", interromper);
@@ -66,10 +60,9 @@ async function receber(req, limites, signal) {
             if (!/\.docx$/i.test(nome)) return terminar({ status: 400, error: "Selecione um arquivo .docx." });
             try {
                 const dados = lerOpcoes(opcoes);
-                if (!dados) return terminar({ status: 400, error: "Opções de formatação inválidas." });
                 terminar({ arquivo: arquivo.subarray(0, tamanho), opcoes: dados });
-            } catch {
-                terminar(invalido);
+            } catch (erro) {
+                terminar({ status: 400, error: "Opções inválidas. " + erro.message });
             }
         });
         req.pipe(form);

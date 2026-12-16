@@ -6,11 +6,11 @@ module.exports = [
     js.configs.recommended,
     {
         files: ["**/*.js"],
-        ignores: ["script.js"],
+        ignores: ["script.js", "public/editor.js"],
         languageOptions: { sourceType: "commonjs", globals: globals.node },
     },
     {
-        files: ["script.js"],
+        files: ["script.js", "public/editor.js"],
         languageOptions: { sourceType: "script", globals: globals.browser },
     },
 ];
