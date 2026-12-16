@@ -52,29 +52,41 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 
 ## KI-006 — Limites de recursos do processamento
 
+- **Estado.** Resolvido na 1.0.1 para uso individual. Orçamentos aplicados antes da conversão e durante o pedido, com isolamento e encerramento do filho. O RSS é amostrado. [Medições e limitações](DECISIONS.md#medições-e-escolha-dos-limites)
+- **Evidência.** [SESSION-0004](SESSION_LOG.md#session-0004--estabilização-técnica)
+
+### Registro original de KI-006 na 1.0.0
+
+
 - **Tipo, severidade, versão e estado.** Risco a investigar, alta em instalação compartilhada, `1.0.0`, aberto.
 - **Descrição.** O upload tem limite comprimido de 20 MiB. A rota concatena o arquivo em memória e o entrega ao leitor. A inspeção encontrou ausência de orçamento explícito da aplicação para bytes descompactados, quantidade de entradas, trabalho simultâneo e tempo do processamento.
 - **Verificação.** Inspeção da rota e do analisador. O impacto de arquivos inflados ou cargas simultâneas não foi medido.
 - **Esperado.** Consumo previsível e rejeição controlada quando os limites de processamento forem atingidos.
 - **Observado.** A implementação limita o multipart recebido. Os limites do documento expandido e da concorrência permanecem indefinidos no aplicativo.
 - **Solução temporária.** Restringir o acesso a um ambiente individual ou a fontes de documentos confiáveis enquanto os limites são avaliados.
-- **Correção planejada.** v1.0.1, estabelecer limites de expansão, memória, concorrência e tempo e testar falhas e liberação de recursos. [T-007](TODO.md#pendentes) · [Rota](../server.js#L26-L77) · [Analisador](../analisarDocx.js#L39-L55)
+- **Plano original.** v1.0.1, estabelecer limites de expansão, memória, concorrência e tempo e testar falhas e liberação de recursos. [T-007](TODO.md#concluídas) · [Rota](../server.js#L26-L77) · [Analisador](../analisarDocx.js#L39-L55)
 
 ## KI-007 — Exposição da porta e política HTTP
+
+- **Estado.** Resolvido na 1.0.1 para uso individual. Escuta individual confirmada em 127.0.0.1, sem CORS amplo, com origem validada e no-store. [Política e instalação futura](CONTEXT.md#operação-individual)
+- **Evidência.** [SESSION-0004](SESSION_LOG.md#session-0004--estabilização-técnica)
+
+### Registro original de KI-007 na 1.0.0
+
 
 - **Tipo, severidade, versão e estado.** Configuração confirmada com risco dependente da implantação, alta em rede compartilhada, média para uso individual, `1.0.0`, aberta.
 - **Descrição e verificação.** Com `npm start`, a escuta observada foi `*:3001`. A resposta HTTP trouxe `Access-Control-Allow-Origin: *`. A rota de download não define `Cache-Control: no-store`.
 - **Esperado.** Endereço de escuta, origens aceitas e cache do documento devem refletir o modo de execução e ser documentados.
 - **Observado.** A interface usa a mesma origem, enquanto o servidor aplica CORS amplo. Se hospedado em outra máquina, o upload é transmitido a essa máquina.
 - **Solução temporária.** Executar em máquina individual e restringir o acesso à porta pelo ambiente. Acessar pela origem local.
-- **Correção planejada.** v1.0.1, avaliar loopback por padrão, retirada de CORS amplo e políticas de acesso, cache e privacidade por modo de instalação. [T-008](TODO.md#pendentes) · [Configuração do servidor](../server.js#L9-L15) · [Download e escuta](../server.js#L73-L85)
+- **Plano original.** v1.0.1, avaliar loopback por padrão, retirada de CORS amplo e políticas de acesso, cache e privacidade por modo de instalação. [T-008](TODO.md#concluídas) · [Configuração do servidor](../server.js#L9-L15) · [Download e escuta](../server.js#L73-L85)
 
 ## KI-008 — Artefatos legados e lacunas de validação
 
 - **Tipo, severidade, versão e estado.** Débito confirmado, média, `1.0.0`, aberto.
 - **Descrição e verificação.** `.next` contém 37 arquivos gerados, aproximadamente 14 MiB, versionados apesar de o produto executar via Express. O manifesto não declara `engines`, e o ESLint 10 do lockfile exige versões mínimas específicas. A árvore auditada não contém README nem arquivo de licença, e o favicon versionado está vazio.
 - **Esperado.** Checkout com os artefatos necessários, runtime documentado e validação suficiente para os fluxos suportados.
-- **Observado.** A CI verifica instalação, lint, testes Node.js e uma página HTTP. A regeneração local de CSS foi idêntica, com aviso de `caniuse-lite` desatualizado. A cobertura medida exclui `script.js`; a CI não verifica paridade do CSS nem interação no navegador. Permanecem lacunas de testes para concorrência, uploads interrompidos e falhas de exportação. A maioria dos DOCX de teste é criada pela biblioteca que gera a saída, o que limita a verificação de compatibilidade com arquivos complexos de outros editores.
+- **Observado.** A CI verifica instalação, lint, testes Node.js e uma página HTTP. A regeneração local de CSS foi idêntica, com aviso de `caniuse-lite` desatualizado. A cobertura medida exclui `script.js`; a CI não verifica paridade do CSS nem interação no navegador. A 1.0.1 cobriu as lacunas de concorrência, uploads interrompidos e falhas de geração. A maioria dos DOCX de teste é criada pela biblioteca que gera a saída, o que limita a verificação de compatibilidade com arquivos complexos de outros editores.
 - **Solução temporária.** Seguir o runtime da CI, regenerar e comparar o CSS quando houver mudanças e complementar a validação com browser e editor de documentos.
 - **Correção planejada.** Testes de limites e falhas na v1.0.1, limpeza de `.next`, documentação de uso, checagem de CSS e testes de navegador na v1.1, e fixtures independentes na v1.3. Uma escolha de licença fica a cargo do mantenedor. [Árvore da base](https://github.com/Sallmonella0/Formatador-texto/tree/1875ba3fb55a34a8294113dfbb9c521822ccdc6f) · [Manifesto](../package.json) · [Lockfile](../package-lock.json) · [Workflow](../.github/workflows/ci.yml)
 

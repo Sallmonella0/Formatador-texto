@@ -13,12 +13,12 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.0.1 — Estabilização técnica
 
-- **Estado.** Planejado, antes da v1.1.
+- **Estado.** Implementado e validado localmente. A CI e a integração ficam registradas no PR da v1.0.1.
 - **Objetivo.** Tornar previsível o consumo de recursos ao formatar DOCX e tornar explícita a política de privacidade dos documentos.
 - **Funcionalidades previstas.** Limites para o tamanho total descompactado e o número de entradas do DOCX. Controle de concorrência, memória e tempo por trabalho. Revisão de CORS, endereço de escuta e cache do download de acordo com o modo de execução.
 - **Dependências.** Fluxo DOCX e CI da 1.0. Definir a execução individual em loopback e os requisitos de acesso e TLS caso haja execução compartilhada.
 - **Critérios de conclusão.** Validar limites de entrada e de expansão antes do processamento completo, mantendo o fluxo atual para documentos dentro dos limites. Testar, com dados fictícios, limites, concorrência, interrupções, prazos e falhas de geração, incluindo a liberação dos recursos após uma falha. Verificar onde o documento é processado, ausência de envio externo, de gravação persistente ou conteúdo em logs e política de cache da resposta.
-- **Pendências.** Medir o custo em amostras representativas e definir os orçamentos. Avaliar isolamento do processamento pesado, loopback por padrão, retirada do CORS amplo para a mesma origem e `Cache-Control: no-store` no download. [Tarefas](docs/TODO.md) · [Achados de recursos e privacidade](docs/KNOWN_ISSUES.md#ki-006--limites-de-recursos-do-processamento)
+- **Pendências.** Manter o uso individual. Reavaliar os limites ao mudar as cargas ou o modelo de execução. [Medições](docs/DECISIONS.md#medições-e-escolha-dos-limites)
 
 ## 1.1 — Identidade visual e experiência do usuário
 
