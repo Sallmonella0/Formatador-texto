@@ -1,16 +1,25 @@
 # Changelog
 
-Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). `1.0.1` identifica a versão declarada no código. A estabilização não inclui publicação de tag ou release.
+Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). As versões abaixo identificam o manifesto do projeto.
 
-## [Não lançado]
+## 1.1.0 — Identidade e experiência FORMARE
 
 ### Adicionado
 
-- Memória técnica do FORMARE com contexto, roadmap, decisões, histórico de sessões, tarefas e problemas conhecidos.
+- Identidade grafite e vermelha, símbolo original, fontes locais, tema do sistema, tema claro, modo compacto e favoritos.
+- Fluxo responsivo em quatro etapas com seleção por teclado e arraste, resumo do perfil, campos de capa e exportação DOCX.
+- Avisos de privacidade e de perda de estrutura, guia de uso, amostras sintéticas e capturas reais da interface.
+- Testes Playwright e verificação da paridade do CSS no check `formatador-docx`. [Testes](docs/testing.md)
 
 ### Alterado
 
-- Instruções de continuidade entre sessões acrescentadas ao [`AGENTS.md`](AGENTS.md).
+- Node.js 24 declarado no manifesto. A interface consulta o limite efetivo de upload em uma rota local.
+- Organização da rota de formatação e política de conteúdo explícita para formulários, objetos e recursos. [API HTTP](docs/api.md)
+- Memória técnica do FORMARE e instruções de continuidade registradas na série 1.0. [Histórico](docs/SESSION_LOG.md)
+
+### Removido
+
+- Artefatos gerados de `.next` e favicon legado vazio.
 
 ## 1.0.1 — Estabilização técnica
 

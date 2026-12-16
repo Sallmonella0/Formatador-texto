@@ -206,6 +206,26 @@ A recusa antecipada com fechamento imediato podia interromper a escrita do clien
 
 RSS amostrado, sem garantia de teto global rígido. Permanecem as perdas estruturais da reconstrução, as limitações de perfis e a necessidade de testar a interface no navegador. Aguardar autorização para v1.1. Sem tag ou release.
 
+### SESSION-0005 — FORMARE 1.1.0
+
+- Data: 2026-12-16
+- Branch: `feat/formare-v1.1.0`, sobre `aa23486` do [PR #5](https://github.com/Sallmonella0/Formatador-texto/pull/5).
+- Estado: implementação com validação local. A [consulta do PR da branch](https://github.com/Sallmonella0/Formatador-texto/pulls?q=is%3Apr+head%3Afeat%2Fformare-v1.1.0) registra a situação da integração.
+
+#### Atividades e decisões
+
+Atualizada a marca para FORMARE e implementado o fluxo responsivo com quatro etapas, upload acessível, favoritos, preferências de tema e densidade, dados de capa e exportação. Mantido o modelo local da 1.0.1 e organizado o adaptador HTTP, com consulta pública do limite e política de conteúdo. Removidos 37 artefatos gerados de `.next` e o favicon vazio. Acrescentados Playwright como dependência de desenvolvimento, verificação de CSS, documentação, capturas e dez exemplos fictícios. [ADR-0009](DECISIONS.md#adr-0009--adotar-o-fluxo-de-quatro-etapas-em-um-servidor-local)
+
+#### Validação
+
+- Base 1.0.1 confirmada em Node.js 24.22.3. Instalação limpa, lint, 52 testes e upload e download via servidor iniciado por `npm start` passaram.
+- Na 1.1.0 passaram instalação limpa, lint, 53 testes Node.js, build com CSS idêntico, inicialização HTTP em loopback e 11 testes de navegador em Chromium. As capturas foram geradas e inspecionadas em desktop e emulação de celular. [Evidências e comandos](testing.md)
+- `npm audit` retornou zero vulnerabilidades no registro consultado. O CDN de binários do Playwright foi bloqueado neste ambiente. Firefox e WebKit permanecem sem execução local.
+
+#### Pendências
+
+As perdas estruturais do DOCX reconstruído e os perfis parciais seguem documentados. A personalização do roadmap depende de uma nova tarefa. [Limitações](limitations.md) · [Roadmap](../ROADMAP.md)
+
 ## Importação de sessões anteriores
 
 1. Use relatórios disponibilizados pelo responsável e verifique commits, PRs, issues e execuções citados. Registre a origem e indique evidências ausentes ou resultados apenas relatados.

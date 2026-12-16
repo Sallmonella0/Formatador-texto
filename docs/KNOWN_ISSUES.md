@@ -4,6 +4,10 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 
 ## KI-001 — Acessibilidade e interação no upload
 
+**Estado na 1.1.0.** Resolvido. A suíte Playwright cobre teclado, arraste, anúncio de erros, recuperação e bloqueio de um segundo envio. [Testes](testing.md)
+
+### Registro original de KI-001
+
 - **Tipo, severidade, versão e estado.** Defeito confirmado, alta, `1.0.0`, aberto.
 - **Descrição.** O seletor de arquivos não recebe foco por teclado. A interface anuncia arrastar e soltar sem tratar esse evento. O seletor de padrão também não tem rótulo associado.
 - **Reprodução.** No Chromium, abra a página e avance por Tab. Em outra tentativa, solte um DOCX fictício na área indicada.
@@ -14,6 +18,10 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Correção planejada.** v1.1, controles acessíveis, tratamento de `drop`, rótulos e anúncio de progresso e erros. Derivar a disponibilidade do botão do arquivo selecionado e do pedido em andamento. [Interface](../index.html) · [Eventos](../script.js) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
 
 ## KI-002 — Rolagem horizontal com nomes longos
+
+**Estado na 1.1.0.** Resolvido. O Chromium verificou um nome longo em viewport de 320 px, sem rolagem horizontal. [Testes](testing.md)
+
+### Registro original de KI-002
 
 - **Tipo, severidade, versão e estado.** Defeito confirmado, alta em telas estreitas, `1.0.0`, aberto.
 - **Descrição e reprodução.** Selecionar, a 320 px, um DOCX fictício com nome composto por 200 letras sem espaços e extensão `.docx`.
@@ -29,7 +37,7 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Esperado para v1.3.** Preservar os elementos no escopo e comunicar eventuais perdas.
 - **Observado.** O conteúdo textual da célula vira parágrafo. Imagem e itálico somem, a quebra de página vira quebra de linha e `Heading3` vira `Heading2`. O modelo intermediário também não representa listas, destinos de links, cabeçalhos, rodapés nem estilos originais completos.
 - **Solução temporária.** Guardar o original e usar a saída como reconstrução textual quando a estrutura original tiver importância.
-- **Correção planejada.** Avisar sobre a perda de estrutura no fluxo da v1.1 e na documentação de uso. Avaliar a preservação estrutural na v1.3. [Analisador](../analisarDocx.js#L32-L55) · [Gerador](../formatDocx.js#L24-L51) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
+- **Estado na 1.1.0.** A interface e o guia avisam sobre a perda antes do envio. A preservação estrutural segue prevista na v1.3. [Analisador](../analisarDocx.js#L32-L55) · [Gerador](../formatDocx.js#L24-L51) · [Auditoria](SESSION_LOG.md#session-0001--auditoria-técnica-da-main)
 
 ## KI-004 — Capa vazia e perfis parciais
 
@@ -82,6 +90,10 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Plano original.** v1.0.1, avaliar loopback por padrão, retirada de CORS amplo e políticas de acesso, cache e privacidade por modo de instalação. [T-008](TODO.md#concluídas) · [Configuração do servidor](../server.js#L9-L15) · [Download e escuta](../server.js#L73-L85)
 
 ## KI-008 — Artefatos legados e lacunas de validação
+
+**Estado na 1.1.0.** Artefatos de `.next` removidos do índice e ignorados. Node.js 24, README, favicon, paridade de CSS e E2E incluídos. Ficam pendentes as amostras independentes de editores externos e a decisão de licença do projeto. [Testes](testing.md)
+
+### Registro original de KI-008
 
 - **Tipo, severidade, versão e estado.** Débito confirmado, média, `1.0.0`, aberto.
 - **Descrição e verificação.** `.next` contém 37 arquivos gerados, aproximadamente 14 MiB, versionados apesar de o produto executar via Express. O manifesto não declara `engines`, e o ESLint 10 do lockfile exige versões mínimas específicas. A árvore auditada não contém README nem arquivo de licença, e o favicon versionado está vazio.

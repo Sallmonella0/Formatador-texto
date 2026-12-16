@@ -1,115 +1,278 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const fileInput = document.getElementById('file-upload');
-    const formatButton = document.getElementById('format-button');
-    const uploadLabel = document.getElementById('upload-label');
-    const uploadInfo = document.getElementById('upload-info');
+"use strict";
 
-    const inputTitle = document.getElementById('input-title');
-    const inputAuthor = document.getElementById('input-author');
-    const inputInstitution = document.getElementById('input-institution');
-    const selectStyle = document.getElementById('select-style');
-    
-    // --- Funções de UI ---
+const query = selector => document.querySelector(selector);
+const buttons = [...document.querySelectorAll("nav button")];
+const pages = document.querySelectorAll("[data-page]");
+const titles = ["Selecione um documento", "Escolha um perfil", "Configure a capa", "Revise e exporte"];
+const actions = ["Escolher perfil", "Configurar capa", "Revisar DOCX", "Baixar DOCX"];
+const picker = query("#file-upload");
+const next = query("#format-button");
+const back = query("#back");
+const statusLine = query("#status");
+const errorLine = query("#error");
+const profiles = [
+    { id: "abnt", icon: "cap", name: "ABNT", purpose: "Trabalhos acadêmicos · Predefinição parcial", details: "Times New Roman · 12 pt · Entrelinhas 1,5" },
+    { id: "apa", icon: "book", name: "APA", purpose: "Artigos científicos · Predefinição parcial", details: "Arial · 11 pt · Entrelinhas duplas" },
+    { id: "custom", icon: "sliders", name: "Personalizado", purpose: "Textos gerais · Configuração fixa", details: "Calibri · 13 pt · Entrelinhas duplas" },
+];
+let current = 0;
+let reached = 0;
+let selected = profiles[0];
+let file = null;
+let busy = false;
+let limit;
 
-    const updateUI = (file) => {
-        // Remove classes do estado anterior
-        uploadLabel.classList.remove('border-gray-400', 'hover:border-orange-500', 'bg-gray-800', 'hover:bg-gray-700', 'border-orange-400', 'bg-orange-900/30');
+function preferences() {
+    try {
+        return JSON.parse(localStorage.getItem("formare")) || {};
+    } catch {
+        return {};
+    }
+}
 
-        if (file) {
-            // Estado de ARQUIVO SELECIONADO (Alto Contraste Laranja/Escuro)
-            uploadLabel.classList.add('border-orange-400', 'bg-orange-700/20');
-            uploadInfo.innerHTML = `
-                <p class="text-orange-400 font-bold text-lg"></p>
-                <p class="text-sm text-orange-500 mt-1">
-                    <span class="font-semibold">SUCESSO!</span> Arquivo pronto.
-                </p>
-            `;
-            uploadInfo.querySelector("p").textContent = file.name;
-            formatButton.disabled = false;
-        } else {
-            // Estado PADRÃO (Cinza Escuro)
-            uploadLabel.classList.add('border-gray-600', 'hover:border-orange-500', 'bg-gray-800', 'hover:bg-gray-700');
-            uploadInfo.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-10 w-10 text-orange-500 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                <p class="mt-1 text-sm text-gray-400 font-semibold">
-                    Clique para selecionar ou arraste e solte (.docx)
-                </p>
-            `;
-            formatButton.disabled = true;
-        }
-    };
+const saved = preferences();
+const light = matchMedia("(prefers-color-scheme: light)");
+light.onchange = () => applyPreferences();
+const favorites = new Set(profiles.filter(p => Array.isArray(saved.favorites) && saved.favorites.includes(p.id)).map(p => p.id));
+const theme = query("#theme");
+const compact = query("#compact");
+theme.value = ["light", "system"].includes(saved.theme) ? saved.theme : "dark";
+compact.checked = saved.compact === true;
 
-    const setLoading = (isLoading) => {
-        formatButton.disabled = isLoading;
-        if (isLoading) {
-            formatButton.innerHTML = `
-                <svg class="h-6 w-6 animate-spin mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0012 4.001v.001m0 16a8.001 8.001 0 005.955-12.5M16 4.5h2.583a2 2 0 011.956 2.553l-2.031 6.848a3 3 0 01-2.924 2.099H9.497a3 3 0 01-2.924-2.099l-2.03-6.848A2 2 0 015.417 4.5H8"></path></svg>
-                Processando Documento...
-            `;
-        } else {
-            formatButton.innerHTML = '🚀 BAIXAR DOCUMENTO FORMATADO';
-        }
-    };
-
-    // --- Lógica de Eventos ---
-
-    fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        updateUI(file);
-    });
-
-    formatButton.addEventListener('click', async () => {
-        const file = fileInput.files[0];
-        if (!file) {
-            alert("Selecione um arquivo .docx.");
-            return;
-        }
-
-        setLoading(true);
-
-        const options = {
-            style: selectStyle.value,
-            title: inputTitle.value,
-            author: inputAuthor.value,
-            institution: inputInstitution.value
-        };
-
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("options", JSON.stringify(options));
-
-        let mensagem = "Envio interrompido. Confira o servidor local e tente novamente.";
+function applyPreferences(event) {
+    const root = document.documentElement;
+    root.dataset.theme = theme.value;
+    root.classList.toggle("light", theme.value === "light" || (theme.value === "system" && light.matches));
+    root.classList.toggle("compact", compact.checked);
+    if (event) {
         try {
-            const response = await fetch("/formatar", {
-                method: "POST",
-                body: formData,
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                return alert(errorData.error || "Não foi possível formatar o documento.");
-            }
-
-            mensagem = "Não foi possível baixar o documento. Tente novamente.";
-            const blob = await response.blob();
-            const a = document.createElement("a");
-            const url = window.URL.createObjectURL(blob);
-            try {
-                a.href = url;
-                a.download = "formatado.docx";
-                document.body.appendChild(a);
-                a.click();
-            } finally {
-                a.remove();
-                window.URL.revokeObjectURL(url);
-            }
+            localStorage.setItem("formare", JSON.stringify({
+                theme: theme.value, compact: compact.checked, favorites: [...favorites],
+            }));
         } catch {
-            alert(mensagem);
-        } finally {
-            setLoading(false);
+            statusLine.textContent = "Preferências aplicadas apenas nesta sessão.";
         }
-    });
+    }
+}
+applyPreferences();
+theme.onchange = compact.onchange = applyPreferences;
+for (const button of document.querySelectorAll("[data-modal]")) {
+    button.onclick = () => document.getElementById(button.dataset.modal).showModal();
+}
 
-    // Estado inicial
-    updateUI(null);
+function fail(message) {
+    errorLine.textContent = message;
+    errorLine.focus();
+}
+
+function size(bytes) {
+    const unit = bytes >= 1048576 ? 1048576 : bytes >= 1024 ? 1024 : 1;
+    return (bytes / unit).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) +
+        (unit === 1048576 ? " MiB" : unit === 1024 ? " KiB" : " B");
+}
+
+async function readLimit() {
+    try {
+        const response = await fetch("/configuracao");
+        const { limiteUpload } = await response.json();
+        if (!response.ok || !(limiteUpload > 0)) throw new Error();
+        limit = limiteUpload;
+        query("#limit").textContent = ".docx · até " + size(limit);
+    } catch {
+        query("#limit").textContent = ".docx · padrão de 20 MiB, sujeito ao limite do servidor";
+    }
+}
+readLimit().then(renderSummary);
+
+function renderSummary() {
+    query("#summary").textContent = current ? "Perfil selecionado" : "Formato de entrada";
+    query("#choice").textContent = current ? selected.name : query("#limit").textContent;
+    query("#settings").textContent = current ? selected.details : "";
+    if (current === 3) {
+        query("#profile-info").textContent = selected.name + " · " + selected.details;
+        for (const field of ["title", "author", "institution"]) {
+            query("#" + field + "-info").textContent = query("#input-" + field).value || "Em branco";
+        }
+    }
+}
+
+function controls() {
+    next.disabled = busy || !file;
+    back.disabled = picker.disabled = query("#replace").disabled = query("#remove").disabled = busy;
+    buttons.forEach((button, index) => {
+        button.disabled = busy || index > reached;
+        if (current === index) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+    });
+    next.querySelector("span").textContent = busy ? "Processando…" : actions[current];
+    next.querySelector("use").setAttribute("href", current === 3 ? "#upload" : "#arrow");
+    next.querySelector("svg").classList.toggle("rotate-180", current === 3);
+}
+
+function show(index, focus = true) {
+    if (busy || (index && !file)) return;
+    current = index;
+    reached = file ? Math.max(reached, current) : 0;
+    errorLine.textContent = statusLine.textContent = "";
+    pages.forEach((page, i) => { page.hidden = i !== current; });
+    query("#step").textContent = buttons[index].textContent;
+    query("#progress").textContent = (index + 1) + " de " + pages.length;
+    query("h1").textContent = titles[index];
+    query("#loss").hidden = index !== 0 && index !== 3;
+    query("#loaded").hidden = query("#file").hidden = !file;
+    query("#upload-label").hidden = picker.hidden = !!file;
+    query("#filename").textContent = file?.name || "";
+    query("#size").textContent = file ? size(file.size) : "";
+    back.hidden = index === 0;
+    renderSummary();
+    controls();
+    if (focus) query("h1").focus();
+}
+
+function selectFile(files) {
+    if (busy || !files.length) return;
+    statusLine.textContent = "";
+    const candidate = files[0];
+    if (files.length !== 1 || !/\.docx$/i.test(candidate.name)) return fail("Selecione um único arquivo .docx.");
+    if (!candidate.size) return fail("O arquivo está vazio. Selecione um DOCX com texto.");
+    if (candidate.size > limit) return fail("Escolha um arquivo de até " + size(limit) + ".");
+    file = candidate;
+    show(current, false);
+    query("#replace").focus();
+    statusLine.textContent = "Arquivo selecionado. " + file.name;
+    statusLine.classList.add("sr-only");
+}
+
+picker.onchange = () => {
+    selectFile(picker.files);
+    picker.value = "";
+};
+query("#replace").onclick = () => picker.click();
+query("#remove").onclick = () => {
+    file = null;
+    show(0, false);
+    picker.focus();
+    statusLine.textContent = "Arquivo removido.";
+};
+for (const target of [query("#upload-label"), query("#file")]) {
+    target.ondragover = event => {
+        event.preventDefault();
+        if (!busy) target.classList.add("dragging");
+    };
+    target.ondragleave = () => target.classList.remove("dragging");
+    target.ondrop = event => {
+        event.preventDefault();
+        target.classList.remove("dragging");
+        selectFile(event.dataTransfer.files);
+    };
+}
+
+const search = query("#search");
+const filter = query("#favorites");
+const all = query("#all");
+function filterCards(onlyFavorites = filter.ariaPressed === "true") {
+    filter.ariaPressed = String(onlyFavorites);
+    all.ariaPressed = String(!onlyFavorites);
+    let count = 0;
+    for (const profile of profiles) {
+        const card = document.getElementById(profile.id);
+        card.hidden = (onlyFavorites && !favorites.has(profile.id)) ||
+            !card.textContent.toLowerCase().includes(search.value.trim().toLowerCase());
+        if (!card.hidden) count++;
+    }
+    query("#count").textContent = count + (count === 1 ? " perfil" : " perfis");
+    query("#empty").hidden = count !== 0;
+}
+
+function createCard(profile) {
+    const card = query("#card").content.firstElementChild.cloneNode(true);
+    const radio = card.querySelector("input");
+    const favorite = card.querySelector("button");
+    card.id = profile.id;
+    card.querySelector("use").setAttribute("href", "#" + profile.icon);
+    card.querySelector("strong").textContent = profile.name;
+    card.querySelector(".purpose").textContent = profile.purpose;
+    card.querySelector(".mono").textContent = profile.details;
+    radio.setAttribute("aria-label", profile.name);
+    radio.setAttribute("aria-describedby", profile.id + "-details");
+    card.querySelector("label > span:last-of-type").id = profile.id + "-details";
+    radio.value = profile.id;
+    radio.checked = profile === selected;
+    radio.onchange = () => {
+        selected = profile;
+        renderSummary();
+    };
+    favorite.setAttribute("aria-label", "Favoritar " + profile.name);
+    favorite.ariaPressed = String(favorites.has(profile.id));
+    favorite.onclick = event => {
+        if (favorites.has(profile.id)) favorites.delete(profile.id);
+        else favorites.add(profile.id);
+        favorite.ariaPressed = String(favorites.has(profile.id));
+        applyPreferences(event);
+        filterCards();
+        if (card.hidden) filter.focus();
+    };
+    query("#profiles").append(card);
+}
+profiles.forEach(createCard);
+all.onclick = () => filterCards(false);
+filter.onclick = () => filterCards(true);
+search.hidden = profiles.length <= 6;
+search.oninput = () => filterCards();
+document.addEventListener("keydown", event => {
+    if (current !== 1 || search.hidden || event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey ||
+        event.target.closest("dialog,input,textarea,select,[contenteditable]")) return;
+    event.preventDefault();
+    search.focus();
 });
+filterCards();
+
+function download(blob) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "formatado.docx";
+    document.body.append(link);
+    try {
+        link.click();
+    } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+}
+
+async function exportFile() {
+    if (busy || !file) return;
+    busy = true;
+    controls();
+    statusLine.classList.remove("sr-only");
+    errorLine.textContent = "";
+    statusLine.textContent = "Enviando o documento para formatação local…";
+    const data = new FormData();
+    data.append("file", file);
+    data.append("options", JSON.stringify({
+        style: selected.id, title: query("#input-title").value,
+        author: query("#input-author").value, institution: query("#input-institution").value,
+    }));
+    try {
+        const response = await fetch("/formatar", { method: "POST", body: data });
+        if (!response.ok) {
+            const { error } = await response.json();
+            statusLine.textContent = "";
+            return fail((error || "Falha ao formatar.") + " Confira o documento e tente novamente.");
+        }
+        statusLine.textContent = "Recebendo o DOCX formatado…";
+        download(await response.blob());
+        statusLine.textContent = "Documento formatado. Download solicitado ao navegador.";
+    } catch {
+        statusLine.textContent = "";
+        fail("Envio ou download interrompido. Confira o servidor local e tente novamente.");
+    } finally {
+        busy = false;
+        controls();
+        if (!errorLine.textContent) next.focus();
+    }
+}
+buttons.forEach((button, index) => { button.onclick = () => show(index); });
+back.onclick = () => show(current - 1);
+next.onclick = () => current === 3 ? exportFile() : show(current + 1);
+show(0, false);

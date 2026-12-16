@@ -108,3 +108,10 @@ O RSS é amostrado, sujeito a picos entre leituras. Fora do Linux ou sem acesso 
 - **Data e estado.** 2026-12-16, aceita para 1.0.1. [T-008](TODO.md#concluídas)
 - **Decisão.** Escutar em 127.0.0.1 e manter a porta 3001. Retirar cors, validar Host e Origin do navegador, restringir recursos da página à origem local e enviar no-store em /formatar. Clientes locais sem Origin continuam compatíveis. Erros públicos em português omitem detalhes internos.
 - **Fronteira.** A interface envia o arquivo ao servidor local. O controle de origem não autentica processos locais. O modelo de permissões do Node 24 restringe escrita, sem garantir bloqueio de rede. O fluxo usa bibliotecas locais, leitura externa desativada e testes com conexões monitoradas. [Operação e limites](CONTEXT.md#operação-individual)
+
+## ADR-0009 — Adotar o fluxo de quatro etapas em um servidor local
+
+- **Data e estado.** 2026-12-16, aceita para 1.1.0. [T-005, T-006 e T-009](TODO.md#concluídas)
+- **Decisão.** Montar Documento, Formatação, Configurações e Exportação na página servida pelo Express. Manter o arquivo e os campos de capa em memória no navegador durante o fluxo. Persistir apenas tema, densidade e favoritos. Servir CSS, fontes e SVG na mesma origem e oferecer o limite de upload efetivo em `GET /configuracao`.
+- **Efeito.** O usuário pode avançar e voltar até a exportação sem enviar o arquivo antes de solicitar o download. Os três perfis existentes continuam resolvidos pelo servidor. A reorganização do adaptador HTTP conserva a operação em loopback e o contrato de formatação da ADR-0008.
+- **Validação.** Concentrar a comparação do CSS e os testes de navegador no mesmo check obrigatório do servidor. [Arquitetura](architecture.md) · [Testes](testing.md) · [Workflow](../.github/workflows/ci.yml)
