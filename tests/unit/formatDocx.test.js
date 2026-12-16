@@ -22,6 +22,7 @@ for (const { estilo, fonte, tamanho, linha, margens } of padroes) {
         const [titulo, normal, citacao] = corpo;
         for (const p of corpo) assert.equal(atributo(p, "w:rFonts", "w:ascii"), fonte);
         assert.equal(atributo(titulo, "w:pStyle", "w:val"), "Heading1");
+        assert.equal(atributo(titulo, "w:color", "w:val"), "000000");
         assert.equal(atributo(titulo, "w:ind", "w:firstLine"), "0");
         assert.equal(atributo(normal, "w:sz", "w:val"), String(tamanho));
         assert.equal(atributo(normal, "w:spacing", "w:line"), String(linha));

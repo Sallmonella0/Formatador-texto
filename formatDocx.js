@@ -41,7 +41,7 @@ function criarParagrafo({ texto, tipo }, estilo) {
     const opcoes = {
         spacing,
         indent: { firstLine: titulo || citacao ? 0 : 720, left: citacao ? estilo.citacao.left : 0 },
-        children: criarTrechos(texto, { font: estilo.font, size, bold: titulo }),
+        children: criarTrechos(texto, { font: estilo.font, size, bold: titulo, color: "000000" }),
     };
     if (titulo) {
         opcoes.heading = tipo === "SUBTITULO" ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_1;
