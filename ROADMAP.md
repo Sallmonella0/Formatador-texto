@@ -13,7 +13,7 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.0.1 — Estabilização técnica
 
-- **Estado.** Implementado e validado localmente. A CI e a integração ficam registradas no PR da v1.0.1.
+- **Estado.** Integrado em `aa23486`. [PR #5](https://github.com/Sallmonella0/Formatador-texto/pull/5)
 - **Objetivo.** Tornar previsível o consumo de recursos ao formatar DOCX e tornar explícita a política de privacidade dos documentos.
 - **Funcionalidades previstas.** Limites para o tamanho total descompactado e o número de entradas do DOCX. Controle de concorrência, memória e tempo por trabalho. Revisão de CORS, endereço de escuta e cache do download de acordo com o modo de execução.
 - **Dependências.** Fluxo DOCX e CI da 1.0. Definir a execução individual em loopback e os requisitos de acesso e TLS caso haja execução compartilhada.
@@ -22,12 +22,11 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.1 — Identidade visual e experiência do usuário
 
-- **Estado.** Planejado.
-- **Objetivo.** Apresentar o produto como FORMARE e tornar o fluxo de upload e download mais claro e acessível.
-- **Funcionalidades previstas.** Marca FORMARE, identidade grafite e vermelho, interface responsiva, upload acessível, avisos de perda de conteúdo no fluxo e documentação de utilização. Remoção dos artefatos versionados de `.next`, testes de navegador e checagem de paridade do CSS versionado com o build na CI.
-- **Dependências.** Estabilização da 1.0.1, com preservação do contrato de `POST /formatar` e dos perfis atuais.
-- **Critérios de conclusão.** Validar no navegador a seleção por teclado e por arrastar e soltar, rótulos associados, progresso e erros anunciados e o botão de envio durante o processamento. Verificar nomes longos em telas estreitas, download dos três perfis, avisos sobre o que a saída perde e paridade do CSS gerado.
-- **Pendências.** Detalhar a identidade visual e os cenários de acessibilidade. Declarar e documentar Node.js 24, incluindo instalação, uso e limites do produto. [Backlog](docs/TODO.md) · [Achados da interface](docs/KNOWN_ISSUES.md#ki-001--acessibilidade-e-interação-no-upload)
+- **Estado.** Implementação da `1.1.0` validada em Node.js 24 e no Chromium. O [registro da sessão](docs/SESSION_LOG.md#session-0005--formare-110) acompanha a integração.
+- **Objetivo.** Apresentar o produto como FORMARE e tornar o fluxo de seleção e exportação mais claro e acessível.
+- **Entregas.** Identidade grafite e vermelha, interface responsiva, teclado, arraste, estados acessíveis, preferências locais e avisos sobre perda de estrutura. Node.js 24 declarado, `.next` removido do versionamento, CSS verificado na CI e roteiro de navegador automatizado.
+- **Validação.** Seleção, troca, remoção, configuração de capa, erros e downloads das três predefinições passam pela interface. A suíte HTTP cobre a compatibilidade da rota e os controles da 1.0.1. [Testes](docs/testing.md) · [Guia e capturas](README.md)
+- **Limitações.** As predefinições aplicam regras parciais, e a reconstrução pode perder elementos ricos. [Limitações](docs/limitations.md)
 
 ## 1.2 — Personalização
 

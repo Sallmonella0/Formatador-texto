@@ -1,11 +1,19 @@
 {
-  "name": "formatador-texto-server",
-  "version": "1.0.1",
+  "name": "formare",
+  "version": "1.1.0",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test",
     "lint": "eslint . --max-warnings=0",
-    "build:css": "tailwindcss --minify --output public/styles.css"
+    "build:css": "tailwindcss --minify --input styles/formare.css --output public/styles.css",
+    "dev": "node --watch --env-file-if-exists=.env server.js",
+    "build": "npm run build:css",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:e2e": "playwright test",
+    "capture:ui": "node tests/e2e/capture.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=*.js --test-coverage-include=http/*.js",
+    "examples": "node examples/gerar.js"
   },
   "dependencies": {
     "busboy": "^1.6.0",
@@ -17,9 +25,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.0",
     "@xmldom/xmldom": "^0.8.15",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "tailwindcss": "^3.4.19"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

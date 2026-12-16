@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 32" role="img">
+  <title>FORMARE</title>
+  <rect width="32" height="32" rx="8" fill="#B91624"/>
+  <path fill="#FFF" d="M8 8h17l-2 4H12v3h10l-2 4h-8v5H8z"/>
+  <g fill="none" stroke="#F5F5F5" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M43 23V9h10m-10 7h8"/>
+    <rect x="57" y="9" width="11" height="14" rx="4"/>
+    <path d="M74 23V9h6.5a3.5 3.5 0 0 1 0 7H74m5 0 5.5 7"/>
+    <path d="M90 23V9l6.5 8 6.5-8v14"/>
+    <path d="m109 23 5.7-14h1.6l5.7 14m-11-4h9"/>
+    <path d="M128 23V9h6.5a3.5 3.5 0 0 1 0 7H128m5 0 5.5 7"/>
+    <path d="M154 9h-10v14h10m-10-7h8"/>
+  </g>
+</svg>

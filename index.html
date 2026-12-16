@@ -1,78 +1,145 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Formatador Automático ABNT</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FORMARE — Formatação local de documentos DOCX</title>
+    <meta name="description" content="Formate documentos DOCX no servidor local com o FORMARE. Escolha um perfil, configure a capa e baixe uma nova cópia.">
+    <link rel="icon" href="/public/assets/brand/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/public/assets/brand/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/public/assets/brand/favicon-192.png">
     <link rel="stylesheet" href="/public/styles.css">
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-      }
-    </style>
+    <script defer src="/script.js"></script>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen flex items-center justify-center p-4">
-
-    <div id="app-container" class="flex flex-col items-center gap-6 p-8 border border-gray-700 rounded-3xl bg-gray-800 shadow-2xl max-w-lg w-full transition-shadow duration-300 hover:shadow-orange-700/50">
-
-        <h1 class="text-3xl font-extrabold text-orange-400 border-b-2 border-orange-700/50 pb-2 w-full text-center">
-            Formatador Automático
-        </h1>
-        <p class="text-center text-gray-400 text-sm mb-4">
-            Transforme seus documentos (.docx) para o padrão acadêmico <b>ABNT</b> ou <b>APA</b> em segundos.
-        </p>
-
-        <div class="w-full">
-            <label class="block text-xl font-bold text-gray-100 mb-3 flex items-center gap-2 border-b border-gray-700 pb-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                1. Envie seu Arquivo
-            </label>
-            
-            <label id="upload-label" for="file-upload" class="flex items-center justify-center p-8 border-4 border-dashed border-gray-600 hover:border-orange-500 bg-gray-800 hover:bg-gray-700 rounded-xl transition duration-300 cursor-pointer shadow-inner hover:shadow-md">
-                <input id="file-upload" type="file" accept=".docx" class="hidden"/>
-                <div id="upload-info" class="text-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-10 w-10 text-orange-500 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                    <p class="mt-1 text-sm text-gray-400 font-semibold">
-                        Clique para selecionar ou arraste e solte (.docx)
-                    </p>
-                </div>
-            </label>
-        </div>
-
-        <div class="w-full mt-4">
-            <label class="block text-xl font-bold text-gray-100 mb-3 flex items-center gap-2 border-b border-gray-700 pb-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
-                2. Opções e Capa
-            </label>
-            
-            <div class="flex flex-col gap-2 items-start w-full max-w-lg mb-4">
-                <label class="text-gray-200 font-semibold">Escolha o Padrão:</label>
-                <div class="relative w-full"> 
-                    <select id="select-style" class="border border-gray-600 rounded-lg p-3 pr-10 w-full bg-gray-700 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition duration-150 appearance-none text-gray-200">
-                        <option value="abnt">ABNT (Brasil - Times New Roman 12, 1.5)</option>
-                        <option value="apa">APA (EUA - Arial 11, Duplo)</option>
-                        <option value="custom">Personalizado (Calibri 13, Duplo)</option>
-                    </select>
-                    <svg class="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.23 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
-                </div>
-            </div>
-
-            <div class="flex flex-col gap-3 w-full max-w-lg bg-gray-700 p-4 rounded-xl border border-gray-600">
-                <p class="text-sm font-medium text-gray-400 mb-2">
-                    Preencha os campos abaixo para gerar a capa do seu trabalho.
-                </p>
-
-                <input id="input-title" type="text" placeholder="Título da Monografia / TCC" class="border border-gray-600 rounded-lg p-3 w-full focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition duration-150 text-gray-200 bg-gray-800"/>
-                <input id="input-author" type="text" placeholder="Nome do Autor" class="border border-gray-600 rounded-lg p-3 w-full focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition duration-150 text-gray-200 bg-gray-800"/>
-                <input id="input-institution" type="text" placeholder="Nome da Instituição (Ex: UFMG, USP)" class="border border-gray-600 rounded-lg p-3 w-full focus:ring-2 focus:ring-orange-500 focus:focus:border-orange-500 outline-none transition duration-150 text-gray-200 bg-gray-800"/>
+<body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="absolute" width="0" height="0" aria-hidden="true">
+        <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></symbol>
+        <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></symbol>
+        <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3v.1"/></symbol>
+        <symbol id="upload" viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 15V3m-5 5 5-5 5 5"/></symbol>
+        <symbol id="document" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 4h5"/></symbol>
+        <symbol id="cap" viewBox="0 0 24 24"><path d="m1 9 11-5 11 5-11 5ZM5 11v6q7 5 14 0v-6m3-1v7"/></symbol>
+        <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+        <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1Z"/></symbol>
+        <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+        <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+        <symbol id="warning" viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 10v4m0 3v.1"/></symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+        <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    </svg>
+    <header>
+        <div class="wrap mast">
+            <div class="logo" role="img" aria-label="FORMARE"></div>
+            <nav aria-label="Etapas">
+                <button aria-current="step">Documento</button>
+                <button disabled>Formatação</button>
+                <button disabled>Configurações</button>
+                <button disabled>Exportação</button>
+            </nav>
+            <div class="flex gap-1">
+                <button data-modal="themes" aria-label="Tema" title="Tema"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+                <button data-modal="preferences" aria-label="Preferências" title="Preferências"><svg aria-hidden="true"><use href="#sliders"/></svg></button>
+                <button data-modal="guide" aria-label="Ajuda" title="Ajuda"><svg aria-hidden="true"><use href="#help"/></svg><span>Ajuda</span></button>
             </div>
         </div>
+    </header>
 
-        <button id="format-button" disabled class="w-full bg-gradient-to-r from-orange-600 to-orange-700 text-white font-extrabold hover:from-orange-700 hover:to-orange-800 rounded-2xl py-3 mt-4 text-lg shadow-lg hover:shadow-xl transition duration-300 disabled:bg-gray-700 disabled:from-gray-700 disabled:to-gray-600 disabled:shadow-none disabled:cursor-not-allowed">
-            🚀 BAIXAR DOCUMENTO FORMATADO
-        </button>
-    </div>
+    <main class="wrap">
+        <noscript>Ative o JavaScript para usar o FORMARE.</noscript>
+        <div class="eyebrow"><span id="step">Documento</span><span id="progress">1 de 4</span></div>
+        <div class="heading">
+            <h1 tabindex="-1">Selecione um documento</h1>
+            <span id="loaded" hidden><svg aria-hidden="true"><use href="#check"/></svg>Documento selecionado</span>
+        </div>
 
-    <script src="script.js"></script>
+        <input type="file" id="file-upload" accept=".docx" class="sr-only" aria-label="Selecionar arquivo" aria-describedby="limit">
+        <label id="upload-label" for="file-upload">
+            <span class="circle"><svg aria-hidden="true"><use href="#upload"/></svg></span>
+            <strong>Escolha um arquivo</strong>
+            <span>ou arraste e solte aqui</span>
+            <span id="limit" class="mono">.docx</span>
+        </label>
+        <div id="file" class="panel" hidden>
+            <div class="doc-icon"><svg aria-hidden="true"><use href="#document"/></svg>DOCX</div>
+            <div class="grow min-w-0"><bdi id="filename"></bdi><div class="mono" id="size"></div></div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="replace">Trocar arquivo</button>
+                <button id="remove" aria-label="Remover arquivo" title="Remover arquivo"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+            </div>
+        </div>
+
+        <div data-page>
+            <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O arquivo só será enviado na exportação. O servidor local processa o documento em memória, sem guardar uma cópia.</p>
+        </div>
+        <div data-page hidden>
+            <div class="filters">
+                <button id="all" aria-pressed="true">Todos</button>
+                <button id="favorites" aria-pressed="false"><svg aria-hidden="true"><use href="#star"/></svg>Favoritos</button>
+                <input type="search" id="search" hidden placeholder="Buscar perfil (/)" aria-label="Buscar perfil">
+                <span id="count" class="mono" aria-live="polite"></span>
+            </div>
+            <fieldset id="profiles"><legend class="sr-only">Perfil de formatação</legend></fieldset>
+            <p id="empty" hidden>Nenhum perfil encontrado. Selecione Todos ou marque a estrela de um perfil.</p>
+            <template id="card">
+                <div class="card">
+                    <label>
+                        <input class="sr-only" type="radio" name="style">
+                        <span class="circle"><svg aria-hidden="true"><use/></svg></span>
+                        <span><strong></strong><span class="purpose"></span><span class="mono"></span></span>
+                        <svg class="checked" aria-hidden="true"><use href="#check"/></svg>
+                    </label>
+                    <button class="favorite"><svg aria-hidden="true"><use href="#star"/></svg></button>
+                </div>
+            </template>
+        </div>
+        <div data-page hidden class="panel">
+            <h2>Dados da capa</h2>
+            <p>A capa é sempre criada. Os campos são opcionais e ficam em branco se você não os preencher.</p>
+            <div class="fields">
+                <label>Título<input id="input-title" autocomplete="off"></label>
+                <label>Autor<input id="input-author" autocomplete="off"></label>
+                <label>Instituição<input id="input-institution" autocomplete="off"></label>
+            </div>
+        </div>
+        <div data-page hidden class="panel">
+            <h2>Resumo da formatação</h2>
+            <dl>
+                <dt>Perfil</dt><dd id="profile-info"></dd>
+                <dt>Título</dt><dd id="title-info"></dd>
+                <dt>Autor</dt><dd id="author-info"></dd>
+                <dt>Instituição</dt><dd id="institution-info"></dd>
+            </dl>
+            <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O processamento ocorre em memória no servidor local.</p>
+        </div>
+        <p id="loss" class="notice"><svg aria-hidden="true"><use href="#warning"/></svg>Guarde o original. O servidor local reconstrói o texto e pode perder imagens, tabelas, estilos e quebras.</p>
+        <p id="error" role="alert" tabindex="-1"></p>
+        <p id="status" role="status"></p>
+        <div class="panel actions">
+            <div class="grow"><span id="summary"></span><div class="selection"><strong id="choice"></strong><span id="settings" class="mono"></span></div></div>
+            <button id="back" hidden><svg class="rotate-180" aria-hidden="true"><use href="#arrow"/></svg>Voltar</button>
+            <button id="format-button" disabled><span>Escolher perfil</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+    </main>
+
+    <dialog id="themes" aria-labelledby="theme-title">
+        <h2 id="theme-title">Aparência</h2>
+        <label for="theme">Tema</label><select id="theme">
+            <option value="dark">Escuro</option><option value="light">Claro</option><option value="system">Sistema</option>
+        </select>
+        <form method="dialog"><button>Fechar</button></form>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="preferences-title">
+        <h2 id="preferences-title">Preferências</h2>
+        <label class="flex items-center gap-3"><input type="checkbox" id="compact">Modo compacto</label>
+        <p>Reduz os espaços entre os elementos. Seu navegador salva a aparência e os favoritos neste dispositivo.</p>
+        <form method="dialog"><button>Fechar</button></form>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">Ajuda do FORMARE</h2>
+        <p>Selecione um DOCX com texto, escolha o perfil com as setas do teclado ou com um clique e preencha os dados da capa. Revise e baixe a nova cópia.</p>
+        <p>ABNT e APA são predefinições parciais. Confira as exigências da sua instituição. Personalizado usa parâmetros fixos.</p>
+        <p>Mantenha uma cópia do original. O documento é reconstruído a partir do texto no servidor local. Imagens, tabelas, estilos e quebras podem se perder.</p>
+        <form method="dialog"><button>Fechar</button></form>
+    </dialog>
 </body>
 </html>

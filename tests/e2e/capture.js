@@ -1,0 +1,65 @@
+/* global document */
+
+const path = require("node:path");
+const { mkdir } = require("node:fs/promises");
+const { chromium, devices, expect } = require("@playwright/test");
+const {
+    chromiumOptions, iniciarAplicacao, arquivoFicticio, continuar, baixar,
+    seletorArquivo, preencherCapa,
+} = require("./support");
+
+const destino = path.resolve(__dirname, "../../docs/capturas");
+
+async function capturar(page, nome, fullPage = true) {
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.screenshot({ path: path.join(destino, nome + ".png"), fullPage, animations: "disabled" });
+}
+
+async function main() {
+    const app = await iniciarAplicacao();
+    let browser;
+    try {
+        browser = await chromium.launch(chromiumOptions);
+        await mkdir(destino, { recursive: true });
+        const desktop = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: "pt-BR" });
+        const mobile = await browser.newContext({
+            ...devices["iPhone 13"],
+            deviceScaleFactor: 1,
+            locale: "pt-BR",
+        });
+        const arquivo = await arquivoFicticio();
+        for (const [contexto, nome] of [[desktop, "desktop"], [mobile, "mobile"]]) {
+            const page = await contexto.newPage();
+            await page.goto(app.url);
+            if (nome === "desktop") {
+                await expect(page.locator("#limit")).toHaveText(".docx · até 20 MiB");
+                await capturar(page, "documento", false);
+            }
+            await seletorArquivo(page).setInputFiles(arquivo);
+            await continuar(page).click();
+            await expect(page.getByRole("heading", { level: 1 })).toHaveText("Escolha um perfil");
+            await capturar(page, nome, nome === "mobile");
+            if (nome === "desktop") {
+                await continuar(page).click();
+                await preencherCapa(page);
+                await capturar(page, "configuracoes", false);
+                await continuar(page).click();
+                const download = page.waitForEvent("download");
+                await baixar(page).click();
+                if (await (await download).failure()) throw new Error("Falha no download de exemplo.");
+                await expect(baixar(page)).toBeEnabled();
+                await capturar(page, "exportacao", false);
+            }
+        }
+        console.log("Capturas salvas em " + destino + " com Chromium " + browser.version() + ".");
+    } finally {
+        await browser?.close();
+        await app.fechar();
+    }
+}
+
+main().catch(erro => {
+    console.error(erro);
+    process.exitCode = 1;
+});

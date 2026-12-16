@@ -1,36 +1,35 @@
 # FORMARE — Contexto do projeto
 
-FORMARE é a identidade planejada para o Formatador-texto, um formatador de documentos acadêmicos em DOCX. Seu objetivo é aplicar regras de formatação e devolver um novo DOCX preservando o conteúdo textual. A interface faz referência a monografias e TCCs. O público-alvo formal ainda precisa ser confirmado. [Interface atual](../index.html)
+FORMARE é um formatador local de documentos DOCX no repositório `Sallmonella0/Formatador-texto`. Seu objetivo é aplicar regras de formatação e devolver um novo DOCX preservando o conteúdo textual. A interface faz referência a monografias e TCCs. O público-alvo formal ainda precisa ser confirmado. [Interface atual](../index.html)
 
 ## Situação do projeto
 
 | Campo | Estado verificado |
 | --- | --- |
-| Versão declarada | `1.0.1` no [manifesto](../package.json). A consulta de 16/12/2026 não encontrou tags nem releases no GitHub. |
-| Base funcional em `main` | `1875ba3` foi a revisão de referência desta documentação. O [PR #1](https://github.com/Sallmonella0/Formatador-texto/pull/1) integrou o processamento local e a CI. O [PR #2](https://github.com/Sallmonella0/Formatador-texto/pull/2) registrou o fluxo de integração. |
+| Versão declarada | `1.1.0` no [manifesto](../package.json). |
+| Base funcional em `main` | A versão 1.0.1 foi integrada em `aa23486` no [PR #5](https://github.com/Sallmonella0/Formatador-texto/pull/5). O [histórico da 1.1.0](SESSION_LOG.md#session-0005--formare-110) registra a evolução a partir dessa base. |
 | Memória técnica | Integrada no [PR #3](https://github.com/Sallmonella0/Formatador-texto/pull/3). A revisão de lacunas e a inclusão da v1.0.1 estão registradas na [SESSION-0003](SESSION_LOG.md#session-0003--complementação-da-memória-técnica). |
-| Desenvolvimento de produto | Estabilização 1.0.1 implementada sobre 21f4273 (PR #4). A identidade visual segue planejada. A tela ainda corresponde ao Formatador-texto original. |
-| Versões planejadas | Evolução da `1.1` à `1.5` e publicação online em avaliação para a `2.0`. [Roadmap](../ROADMAP.md) |
-| CI conhecida na base | `CI Formatador` ativo, com o job obrigatório `formatador-docx`. O job no Ubuntu usa Node.js 24 e executa instalação limpa, lint, testes e verificação HTTP. [Workflow](../.github/workflows/ci.yml) · [Execução da base](https://github.com/Sallmonella0/Formatador-texto/actions/runs/49815192393) · [Ruleset](https://github.com/Sallmonella0/Formatador-texto/rules/29701486) |
+| Desenvolvimento de produto | Identidade FORMARE e fluxo de quatro etapas entregues no código da 1.1.0. [Guia e capturas](../README.md) |
+| Versões planejadas | Evolução da `1.2` à `1.5` e publicação online em avaliação para a `2.0`. [Roadmap](../ROADMAP.md) |
+| CI conhecida na base | `CI Formatador` ativo, com o job obrigatório `formatador-docx`. O job no Ubuntu usa Node.js 24 e executa instalação limpa, lint, testes e verificação HTTP. [Workflow](../.github/workflows/ci.yml) · [Execução da base](https://github.com/Sallmonella0/Formatador-texto/actions/runs/49884374496) · [Ruleset](https://github.com/Sallmonella0/Formatador-texto/rules/29701486) |
 
 ## Arquitetura e fluxo
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| [`index.html`](../index.html), [`script.js`](../script.js), [`public/`](../public/) | Interface HTML e JavaScript sem framework. Seleção do arquivo e das opções, envio à mesma origem e download da resposta. CSS local gerado com Tailwind 3. |
-| [`server.js`](../server.js) | Servidor Express 4 em Node.js. Serve a interface e recebe `POST /formatar`. [Busboy](../upload.js) lê o multipart de um DOCX de até 20 MiB em memória. A rota valida extensão e opções. [Isolamento](../isolamento.js) executa o [trabalho](../trabalho.js) com [validação do pacote](../pacote.js) e verificação de texto. |
+| [`index.html`](../index.html), [`script.js`](../script.js), [`public/`](../public/) | Fluxo de Documento, Formatação, Configurações e Exportação em HTML e JavaScript sem framework. Preferências visuais e favoritos no navegador. CSS compilado localmente a partir de [styles/formare.css](../styles/formare.css). |
+| [`server.js`](../server.js) | Servidor Express 4 em Node.js. Serve a interface e recebe `POST /formatar`. [Busboy](../upload.js) lê o multipart de um DOCX de até 20 MiB em memória. A montagem da [rota](../http/formatar.js) mantém o controle de vaga. O multipart valida extensão e opções. [Isolamento](../isolamento.js) executa o [trabalho](../trabalho.js) com [validação do pacote](../pacote.js) e verificação de texto. |
 | [`analisarDocx.js`](../analisarDocx.js) | Mammoth lê parágrafos. Estilos reconhecidos do Word têm precedência sobre heurísticas para títulos, subtítulos e citações. Cada parágrafo vira um par `{ texto, tipo }`. |
 | [`formatDocx.js`](../formatDocx.js) | A biblioteca `docx` reconstrói capa, corpo e paginação e gera o arquivo para download. Os perfis disponíveis são ABNT, APA e Personalizado. |
-| [`tests/`](../tests/), [`.github/workflows/`](../.github/workflows/) | Testes unitários e HTTP com `node:test`, fixtures sintéticas, inspeção de OOXML e integração contínua. |
-| [`.next/`](../.next/) | Artefatos legados de build, ainda versionados. O ponto de entrada da aplicação é `server.js`. |
+| [`tests/`](../tests/), [`.github/workflows/`](../.github/workflows/) | Testes unitários e HTTP com `node:test`, fixtures sintéticas, inspeção de OOXML, fluxos Playwright e comparação do CSS gerado na CI. |
 
 O fluxo conserva texto, ordem dos parágrafos, caracteres especiais, tabulações e quebras de linha dentro do escopo coberto. A saída é reconstruída a partir de texto e perde elementos ricos, como imagens e tabelas. Os três perfis são predefinições parciais, e a seção de capa é sempre criada. O processamento ocorre no servidor que hospeda a aplicação. Em uma execução na própria máquina, o arquivo permanece nela durante o fluxo observado. [Limitações e riscos](KNOWN_ISSUES.md)
 
 ## Operação individual
 
-Abra http://127.0.0.1:3001 ou http://localhost:3001 na própria máquina. O navegador envia o arquivo por HTTP para o servidor Node local, que faz a conversão em um processo isolado. A aplicação usa memória, sem persistir documentos, registrar campos pessoais ou enviar conteúdo a terceiros. O navegador recebe um download com Cache-Control: no-store. A cópia salva pelo usuário permanece no destino de download.
+Abra http://127.0.0.1:3001 ou http://localhost:3001 na própria máquina. A porta pode ser ajustada em `.env` conforme [.env.example](../.env.example). O navegador envia o arquivo por HTTP para o servidor Node local, que faz a conversão em um processo isolado. A aplicação usa memória, sem persistir documentos, registrar campos pessoais ou enviar conteúdo a terceiros. O navegador recebe um download com Cache-Control: no-store. A cópia salva pelo usuário permanece no destino de download.
 
-Os valores ficam em [limites.js](../limites.js). Ajustes são locais no código, com reinício e nova validação. Os testes injetam limites menores via criarApp. O formulário não controla os orçamentos.
+Os valores ficam em [limites.js](../limites.js). Ajustes são locais no código, com reinício e nova validação. Os testes injetam limites menores via `criarApp`. A interface lê o limite de upload em `GET /configuracao`. [API](api.md)
 
 | Recurso | Padrão |
 | --- | --- |
@@ -57,14 +56,15 @@ npm start
 ```sh
 npm run lint
 npm test
-npm run build:css
+npm run build
+npm run test:e2e
 ```
 
-`npm run build:css` regenera `public/styles.css` e é usado quando as classes da interface mudam. Os testes usam apenas documentos fictícios. [Scripts e dependências](../package.json)
+`npm run build` regenera `public/styles.css`. A suíte de navegador usa Playwright e os testes usam documentos fictícios. [Preparação e resultados](testing.md). [Scripts e dependências](../package.json)
 
 ## Restrições e continuidade
 
 - Processamento local e determinístico, sem IA nem APIs externas para documentos. A igualdade byte a byte dos DOCX é uma pendência separada da classificação determinística.
 - Preservação das funcionalidades existentes e compatibilidade com Node.js 24. Trabalho em branch e PR, com proteção da `main`, sem push direto nem bypass. Respeite a restrição de merge da tarefa e consulte [as regras do repositório](../AGENTS.md).
-- A [SESSION-0004](SESSION_LOG.md#session-0004--estabilização-técnica) registra a estabilização. Próxima etapa mediante autorização, v1.1 com T-005, T-006 e T-009.
+- A [SESSION-0004](SESSION_LOG.md#session-0004--estabilização-técnica) registra a estabilização. A [SESSION-0005](SESSION_LOG.md#session-0005--formare-110) registra a 1.1.0 com T-005, T-006 e T-009. A evolução do roadmap depende de uma nova tarefa.
 - Consulte as [decisões técnicas](DECISIONS.md), as [tarefas](TODO.md), os [problemas conhecidos](KNOWN_ISSUES.md), o [roadmap](../ROADMAP.md) e o [changelog](../CHANGELOG.md).

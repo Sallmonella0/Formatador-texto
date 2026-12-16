@@ -55,6 +55,20 @@ test("autoriza a mesma origem e impede leitura por cache, CORS ou outra origem",
     resposta.resume();
 });
 
+test("a configuração pública anuncia o limite de upload efetivo e mantém a origem local", async t => {
+    const { origem } = await iniciar(t, { arquivo: 4096 });
+    const url = new URL("/configuracao", origem);
+    const resposta = await fetch(url);
+    assert.equal(resposta.status, 200);
+    assert.equal(resposta.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await resposta.json(), { limiteUpload: 4096 });
+    const csp = resposta.headers.get("content-security-policy");
+    assert.match(csp, /default-src 'self'/);
+    assert.match(csp, /object-src 'none'/);
+    assert.match(csp, /form-action 'self'/);
+    await verificarErro(await fetch(url, { headers: { Origin: "https://example.invalid" } }), 403, /origem local/);
+});
+
 test("aceita o arquivo no limite exato e recusa excesso de arquivo, campos e envelope", async t => {
     const { enviar } = await iniciar(t, { arquivo: exemplo.length, campo: 8, envelope: 1024 });
     assert.equal((await enviar()).status, 200);

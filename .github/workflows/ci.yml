@@ -36,6 +36,11 @@ jobs:
       - name: Executar testes
         run: npm test
 
+      - name: Conferir paridade do CSS
+        run: |
+          npm run build
+          git diff --exit-code -- public/styles.css
+
       - name: Verificar inicialização da aplicação
         shell: bash
         run: |
@@ -46,3 +51,9 @@ jobs:
             --retry-delay 1 --max-time 3 http://127.0.0.1:3001/)
           kill -0 "$pid"
           grep -q 'id="format-button"' <<< "$pagina"
+
+      - name: Instalar Chromium para os testes de navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Exercitar o fluxo no Chromium
+        run: npm run test:e2e -- --project=chromium

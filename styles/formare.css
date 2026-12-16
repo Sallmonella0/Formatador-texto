@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: Geist; src: url("/public/assets/fonts/geist.woff2"); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Inter; src: url("/public/assets/fonts/inter.woff2"); font-weight: 100 900; font-display: swap }
+@font-face { font-family: "JetBrains Mono"; src: url("/public/assets/fonts/jetbrains-mono.woff2"); font-weight: 100 800; font-display: swap }
+
+:root {
+    color-scheme: dark;
+    --bg: #090909;
+    --header: #0D0D0D;
+    --panel: #151515;
+    --hover: #1C1C1C;
+    --raised: #222222;
+    --border: #292929;
+    --strong-border: #3A3A3A;
+    --brand: #E52332;
+    --accent: #FF404F;
+    --link: #FF626E;
+    --pressed: #B91624;
+    --selected: #240F12;
+    --text: #F5F5F5;
+    --muted: #A1A1A1;
+    --primary: #CA1827;
+    --space: 24px;
+    --logo: url("/public/assets/brand/logo-horizontal.svg");
+}
+
+.light {
+    color-scheme: light;
+    --bg: #F7F7F7;
+    --header: #FFF;
+    --panel: #FFF;
+    --hover: #F4F4F4;
+    --raised: #EDEDED;
+    --border: #DCDCDC;
+    --strong-border: #B4B4B4;
+    --accent: #BF1121;
+    --link: #AD1020;
+    --selected: #FFF0F2;
+    --text: #131313;
+    --muted: #595959;
+    --logo: url("/public/assets/brand/logo-horizontal-light.svg");
+}
+
+.compact { --space: 16px }
+body { container-type: inline-size; min-height: 100vh; background: var(--bg); color: var(--text); font: 1rem/1.5 Inter, Arial, sans-serif; overflow-wrap: anywhere }
+[hidden] { display: none !important }
+svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none }
+.mono, .eyebrow, .doc-icon { font: 500 .8125rem/1.55 "JetBrains Mono", monospace }
+.mono, p, dt, #summary { color: var(--muted) }
+button, .circle, .doc-icon, #loaded { display: inline-flex; align-items: center; justify-content: center; flex: none }
+button { min-height: 40px; min-width: 40px; gap: 8px; border-radius: 8px; font-size: .875rem; font-weight: 600 }
+button, .card label, #upload-label { transition: background-color 160ms, color 160ms, border-color 160ms }
+button:disabled { color: var(--muted); cursor: default }
+button:hover:enabled { background-color: var(--raised); color: var(--text) }
+:focus-visible, #file-upload:focus-visible + label, .card label:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 4px }
+h1:focus { outline: none }
+.wrap { width: min(1160px, 92%); margin-inline: auto }
+header { background: var(--header); border-bottom: 1px solid var(--border) }
+.mast, nav, .heading, #file, .filters, .actions, .notice { display: flex; align-items: center }
+.mast, .heading { justify-content: space-between }
+.mast { min-height: 68px; gap: 8px }
+.logo { width: 158px; height: 32px; background: var(--logo) left center / contain no-repeat }
+nav { counter-reset: step; gap: 8px }
+nav button { counter-increment: step; padding-inline: 12px; border-radius: 999px; font-size: .8125rem }
+nav button::before { content: counter(step); border-radius: 50%; background: var(--raised); width: 24px; line-height: 24px }
+nav button[aria-current], nav button[aria-current]:hover:enabled { color: var(--link); background: var(--selected) }
+nav button[aria-current]::before { background: var(--primary); color: white }
+[data-modal] { color: var(--muted) }
+[data-modal="guide"] { padding-inline: 12px; border: 1px solid var(--border); color: var(--text) }
+
+main { padding-block: calc(var(--space) + 8px) 40px }
+.eyebrow { color: var(--link); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; display: flex; gap: 12px; align-items: center }
+.eyebrow::before { content: ""; height: 3px; width: 24px; background: var(--accent) }
+#progress { display: none; color: var(--muted); margin-left: auto; letter-spacing: 0 }
+.heading { gap: 12px; margin: 4px 0 var(--space); flex-wrap: wrap }
+h1, h2, .card strong, #upload-label strong, #choice { font-family: Geist, Arial, sans-serif; line-height: 1.2; font-weight: 700 }
+h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); letter-spacing: -.04em }
+h2, .card strong, #upload-label strong, #choice { font-size: 1.25rem; letter-spacing: -.02em }
+#loaded { border-radius: 999px; background: var(--panel); border: 1px solid var(--border); gap: 8px; padding: 4px 12px; font-size: .8125rem }
+#loaded svg { border: 1px solid; border-radius: 50%; width: 16px; height: 16px }
+
+.panel, dialog, #upload-label { padding: var(--space); border: 1px solid var(--border); border-radius: 12px; background: var(--panel) }
+#upload-label { display: grid; justify-items: center; gap: 4px; padding-block: calc(2 * var(--space)); border: 1px dashed var(--muted); color: var(--muted); cursor: pointer }
+#upload-label:hover { background: var(--hover) }
+#upload-label strong { margin-top: 12px; color: var(--text) }
+#limit { margin-top: 12px; padding: 4px 12px; border-radius: 8px; background: var(--raised) }
+.circle { width: 60px; height: 60px; border-radius: 50%; background: var(--raised); color: var(--text) }
+.circle svg { width: 30px; height: 30px; stroke-width: 1.6 }
+#file { padding-block: calc(var(--space) - 8px); gap: 16px }
+#file.dragging, #upload-label.dragging { background: var(--selected); border-color: var(--accent) }
+.doc-icon { width: 48px; height: 52px; border-radius: 8px; background: var(--raised); font-size: .6875rem; flex-direction: column; gap: 4px }
+.doc-icon svg { width: 24px; height: 24px }
+#filename { font-weight: 600 }
+#replace, #back, dialog button { padding-inline: 16px; border: 1px solid var(--strong-border) }
+#replace { color: var(--link) }
+#remove, .favorite { color: var(--muted) }
+.notice { margin-top: 16px; gap: 12px; font-size: .875rem; align-items: flex-start }
+#error:not(:empty), #status:not(:empty):not(.sr-only) { margin-top: 16px; color: var(--text) }
+#error:not(:empty) { color: var(--link) }
+#error:not(:empty)::before { content: "!"; display: inline-block; border: 2px solid; width: 20px; line-height: 16px; border-radius: 50%; margin-right: 8px; font-weight: bold; text-align: center }
+
+.filters { margin-block: var(--space) 16px; gap: 8px; flex-wrap: wrap }
+.filters button { border-radius: 999px; border: 1px solid var(--border); color: var(--muted); padding-inline: 16px; min-height: 36px }
+.filters button[aria-pressed="true"] { background: var(--raised); border-color: var(--strong-border); color: var(--text) }
+.filters svg { width: 16px }
+#count { margin-left: auto }
+#profiles, .fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; min-width: 0 }
+.card { position: relative }
+.card label { display: flex; align-items: center; height: 100%; gap: 16px; padding: var(--space) 52px var(--space) var(--space); cursor: pointer; background: var(--panel); border: 1px solid var(--border); border-radius: 10px }
+.card label:hover { background: var(--hover); border-color: var(--strong-border) }
+.card label:has(:checked) { background: var(--selected); border-color: var(--accent); box-shadow: inset 3px 0 var(--accent) }
+.card :checked + .circle { background: var(--primary); color: white }
+.purpose { display: block; color: var(--muted); font-size: .875rem; margin: 4px 0 8px }
+.checked { display: none; position: absolute; top: 20px; right: 20px; border-radius: 50%; background: var(--primary); color: white; stroke-width: 3; padding: 2px }
+:checked ~ .checked { display: block }
+.favorite { position: absolute; right: 10px; bottom: 8px }
+.favorite[aria-pressed=true] svg { fill: currentColor; color: var(--text) }
+.panel[data-page], .actions { margin-top: var(--space) }
+.panel p, dialog p { margin-top: 12px }
+.fields { margin-top: 20px }
+.fields label:first-child { grid-column: 1/-1 }
+.fields input, select, #search { display: block; width: 100%; margin-top: 8px; background: var(--bg); border-radius: 8px; border: 1px solid var(--muted); padding: 12px }
+dl { margin-top: 20px; display: grid; grid-template-columns: auto 1fr; gap: 12px 24px }
+.actions { gap: 12px; padding-block: calc(var(--space) - 4px) }
+.actions button { min-height: 44px }
+#summary { font-size: .8125rem }
+.selection { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px }
+#format-button { background: var(--primary); color: white; padding-inline: 24px; gap: 16px }
+#format-button:hover:enabled { background: var(--pressed) }
+#format-button:disabled { background: var(--raised); color: var(--muted) }
+dialog { background: var(--panel); color: var(--text); width: min(440px,92%); margin: auto }
+dialog::backdrop { background: rgb(0 0 0 / .7) }
+dialog h2 { margin-bottom: 20px }
+dialog form { margin-top: 20px; text-align: right }
+#compact { accent-color: var(--primary); width: 20px; height: 20px }
+
+@container (max-width: 1080px) {
+    nav { display: none }
+    #progress { display: inline }
+    .card label { gap: 12px; padding-left: 16px }
+    .circle { width: 48px; height: 48px }
+    .circle svg { width: 24px; height: 24px }
+}
+@container (max-width: 800px) {
+    main { --space: 16px }
+    .compact main { --space: 12px }
+    #profiles, .fields { grid-template-columns: 1fr; gap: 12px }
+    .heading { gap: 8px }
+    #file, .actions { flex-wrap: wrap; gap: 8px }
+    #file { padding-block: 12px }
+    #file > .grow { flex-basis: 60% }
+    #file > :last-child { margin-left: auto }
+    .actions > div { width: 100%; margin-bottom: 8px }
+    .actions button { padding-inline: 12px; gap: 4px }
+    #format-button { flex-grow: 1 }
+    .filters button { padding-inline: 12px }
+    .card label { min-height: 108px }
+    dl { grid-template-columns: 1fr; gap: 4px }
+    dd { margin-bottom: 8px }
+}
+@container (max-width: 480px) {
+    .mast { min-height: 64px }
+    [data-modal="guide"] span { display: none }
+    [data-modal="guide"] { padding-inline: 0; border: none }
+    .card label { align-items: flex-start; padding: 16px 44px 16px 12px; gap: 8px }
+    .card .circle { width: 36px; height: 36px }
+    .card strong { font-size: 1.125rem }
+    .card .mono { font-size: .75rem }
+    .checked { right: 12px }
+    .favorite { right: 2px }
+    #count { font-size: .75rem }
+    #back svg { display: none }
+    #format-button { padding-inline: 8px; gap: 4px }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important }
+}
