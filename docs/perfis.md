@@ -4,6 +4,8 @@ Em **Formatação**, selecione uma das seis predefinições. ABNT e APA aplicam 
 
 ## Personalizar e reutilizar
 
+Em **Documento**, use **Gerenciar perfis** para abrir um perfil salvo antes de escolher um DOCX. Para exportar, selecione um arquivo em **Documento** ou em **Configurações**.
+
 1. Selecione ABNT, clique em **Duplicar perfil** e use o nome **Relatório de campo**.
 2. Passe a **Configurações**, abra **Personalizar perfil** e mantenha **Corpo** como estilo de texto.
 3. Em **Tipografia**, escolha Georgia a 11 pt. Em **Parágrafos**, ajuste entrelinhas para 1,5 e primeira linha para 1,25 cm.

@@ -73,6 +73,7 @@
 
         <div data-page>
             <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O arquivo só será enviado na exportação. O servidor local processa o documento em memória, sem guardar uma cópia.</p>
+            <div class="profile-tools"><button type="button" id="browse-profiles">Gerenciar perfis</button></div>
         </div>
         <div data-page hidden>
             <div class="filters">
@@ -180,6 +181,9 @@
                 </div>
                 <div class="fields" id="band-data"></div>
                 <p id="data-inactive" hidden>Ative capa, folha de rosto, cabeçalho ou rodapé na personalização para inserir os dados correspondentes.</p>
+                <div class="profile-tools" id="pick-to-finish" hidden>
+                    <button type="button" id="attach-to-profile">Selecionar DOCX para exportar</button>
+                </div>
             </section>
         </div>
         <div data-page hidden class="panel">

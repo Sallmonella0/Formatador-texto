@@ -392,11 +392,16 @@ test("duplica ABNT, exporta o relatório de campo herdando estilos e guarda apen
     await page.reload();
     await expect(page.locator("#filename")).toBeEmpty();
     await expect(continuar(page)).toBeDisabled();
-    await seletorArquivo(page).setInputFiles(arquivo);
-    await continuar(page).click();
+    await page.getByRole("button", { name: "Gerenciar perfis", exact: true }).click();
     await perfil(page, nome).focus();
     await page.keyboard.press("Space");
+    await expect(perfil(page, nome)).toBeChecked();
     await continuar(page).click();
+    await expect(page.locator("#file")).toBeHidden();
+    await expect(page.locator("#filename")).toBeEmpty();
+    await expect(continuar(page)).toBeDisabled();
+    await expect(page.locator("nav").getByRole("button", { name: "Exportação", exact: true })).toBeDisabled();
+    await expect(page.locator("#input-title")).toHaveValue("");
     await expect(page.locator("#input-author")).toHaveValue("");
     await expect(page.locator("#input-institution")).toHaveValue("");
     await personalizar(page).click();
@@ -422,6 +427,12 @@ test("duplica ABNT, exporta o relatório de campo herdando estilos e guarda apen
     await voltar(page).click();
     await page.getByRole("button", { name: "Usar última configuração", exact: true }).click();
     await expect(perfil(page, nome)).toBeChecked();
+    await continuar(page).click();
+    const seletor = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Selecionar DOCX para exportar", exact: true }).click();
+    await (await seletor).setFiles(arquivo);
+    await expect(continuar(page)).toBeEnabled();
+    await expect(page.locator("#filename")).toHaveText(arquivo.name);
 });
 
 test("editor valida a geometria, restaura uma seção e confirma antes de descartar", async ({ page, endereco, arquivo }) => {

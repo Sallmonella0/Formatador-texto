@@ -238,7 +238,7 @@ A `main` estava na 1.1.0 e a consulta aos PRs e branches remotos não encontrou 
 
 #### Atividades e decisões
 
-T-010 e T-011 abrangem a configuração versionada, a organização do gerador, os perfis locais, a paginação e a equivalência entre exportações. O caminho moderno omite elementos iniciais vazios. O caminho legado mantém o comportamento anterior de capa, numeração e opções HTTP. O editor mantém a identidade FORMARE e a navegação em quatro etapas. O documento e os dados de sessão ficam fora dos perfis locais e dos arquivos JSON de perfil. [API](api.md) · [Perfis](perfis.md) · [Decisões](DECISIONS.md#adr-0010--separar-configuração-reutilizável-dos-dados-de-exportação)
+T-010 e T-011 abrangem a configuração versionada, a organização do gerador, os perfis locais, a paginação e a equivalência entre exportações. O caminho moderno omite elementos iniciais vazios. O caminho legado mantém o comportamento anterior de capa, numeração e opções HTTP. O editor mantém a identidade FORMARE e a navegação em quatro etapas. Perfis salvos podem ser consultados antes da seleção de um DOCX. O documento e os dados de sessão ficam fora dos perfis locais e dos arquivos JSON de perfil. [API](api.md) · [Perfis](perfis.md) · [Decisões](DECISIONS.md#adr-0010--separar-configuração-reutilizável-dos-dados-de-exportação)
 
 #### Validação
 

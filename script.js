@@ -143,10 +143,10 @@ function renderSummary() {
 }
 
 function controls() {
-    next.disabled = busy || !file;
+    next.disabled = busy || (!file && current !== 1);
     back.disabled = picker.disabled = query("#replace").disabled = query("#remove").disabled = busy;
     buttons.forEach((button, index) => {
-        button.disabled = busy || index > reached;
+        button.disabled = busy || index > reached || (index === 3 && !file);
         if (current === index) button.setAttribute("aria-current", "step");
         else button.removeAttribute("aria-current");
     });
@@ -156,19 +156,20 @@ function controls() {
 }
 
 function show(index, focus = true) {
-    if (busy || (index && !file)) return;
+    if (busy || (index === 3 && !file)) return;
     if (index === 3 && editor.alterado()) {
         return fail("Aplique, salve ou cancele as alterações do perfil antes de exportar.");
     }
     current = index;
-    reached = file ? Math.max(reached, current) : 0;
+    reached = Math.max(reached, current);
     errorLine.textContent = statusLine.textContent = "";
     pages.forEach((page, i) => { page.hidden = i !== current; });
     query("#step").textContent = buttons[index].textContent;
     query("#progress").textContent = (index + 1) + " de " + pages.length;
     query("h1").textContent = titles[index];
     query("#loaded").hidden = query("#file").hidden = !file;
-    query("#upload-label").hidden = picker.hidden = !!file;
+    query("#upload-label").hidden = picker.hidden = Boolean(file) || index !== 0;
+    query("#pick-to-finish").hidden = Boolean(file);
     query("#filename").textContent = file?.name || "";
     query("#size").textContent = file ? size(file.size) : "";
     back.hidden = index === 0;
@@ -195,9 +196,11 @@ picker.onchange = () => {
     selectFile(picker.files);
     picker.value = "";
 };
-query("#replace").onclick = () => picker.click();
+query("#replace").onclick = query("#attach-to-profile").onclick = () => picker.click();
+query("#browse-profiles").onclick = () => show(1);
 query("#remove").onclick = () => {
     file = null;
+    reached = 0;
     show(0, false);
     picker.focus();
     statusLine.textContent = "Arquivo removido.";
