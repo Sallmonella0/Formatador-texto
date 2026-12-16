@@ -19,11 +19,12 @@ document.addEventListener('DOMContentLoaded', () => {
             // Estado de ARQUIVO SELECIONADO (Alto Contraste Laranja/Escuro)
             uploadLabel.classList.add('border-orange-400', 'bg-orange-700/20');
             uploadInfo.innerHTML = `
-                <p class="text-orange-400 font-bold text-lg">${file.name}</p>
+                <p class="text-orange-400 font-bold text-lg"></p>
                 <p class="text-sm text-orange-500 mt-1">
                     <span class="font-semibold">SUCESSO!</span> Arquivo pronto.
                 </p>
             `;
+            uploadInfo.querySelector("p").textContent = file.name;
             formatButton.disabled = false;
         } else {
             // Estado PADRÃO (Cinza Escuro)

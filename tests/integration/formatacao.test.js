@@ -149,3 +149,19 @@ test("não deixa arquivos temporários após sucesso ou falha", async () => {
     assert.equal((await enviar(Buffer.from("não é um arquivo Word"))).status, 400);
     assert.deepEqual(await readdir(temporarios), []);
 });
+
+test("a página de upload usa somente recursos locais acessíveis", async () => {
+    const pagina = await fetch(new URL("/", url));
+    assert.equal(pagina.status, 200);
+    const html = await pagina.text();
+    assert.match(html, /id="format-button"/);
+    const recursos = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g), m => new URL(m[1], pagina.url));
+    assert.ok(recursos.some(recurso => recurso.pathname.endsWith(".js")));
+    assert.ok(recursos.some(recurso => recurso.pathname.endsWith(".css")));
+    for (const recurso of recursos) {
+        assert.equal(recurso.origin, new URL(pagina.url).origin);
+        const resposta = await fetch(recurso, { redirect: "error" });
+        assert.equal(resposta.status, 200);
+        assert.ok((await resposta.text()).length > 0);
+    }
+});
