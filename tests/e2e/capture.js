@@ -5,10 +5,11 @@ const { mkdir } = require("node:fs/promises");
 const { chromium, devices, expect } = require("@playwright/test");
 const {
     chromiumOptions, iniciarAplicacao, arquivoFicticio, continuar, baixar,
-    seletorArquivo, preencherCapa,
+    seletorArquivo, preencherCapa, duplicarPerfil, ajustarRelatorio, personalizar,
 } = require("./support");
 
-const destino = path.resolve(__dirname, "../../docs/capturas");
+const destino = path.resolve(process.env.FORMARE_CAPTURAS_DIR ?? path.join(__dirname, "../../docs/capturas"));
+const fluxoCompleto = process.argv.includes("--fluxo");
 
 async function capturar(page, nome, fullPage = true) {
     await page.mouse.move(0, 0);
@@ -32,15 +33,15 @@ async function main() {
         for (const [contexto, nome] of [[desktop, "desktop"], [mobile, "mobile"]]) {
             const page = await contexto.newPage();
             await page.goto(app.url);
-            if (nome === "desktop") {
+            if (fluxoCompleto && nome === "desktop") {
                 await expect(page.locator("#limit")).toHaveText(".docx · até 20 MiB");
                 await capturar(page, "documento", false);
             }
             await seletorArquivo(page).setInputFiles(arquivo);
             await continuar(page).click();
             await expect(page.getByRole("heading", { level: 1 })).toHaveText("Escolha um perfil");
-            await capturar(page, nome, nome === "mobile");
-            if (nome === "desktop") {
+            if (fluxoCompleto) await capturar(page, nome, nome === "mobile");
+            if (fluxoCompleto && nome === "desktop") {
                 await continuar(page).click();
                 await preencherCapa(page);
                 await capturar(page, "configuracoes", false);
@@ -50,7 +51,21 @@ async function main() {
                 if (await (await download).failure()) throw new Error("Falha no download de exemplo.");
                 await expect(baixar(page)).toBeEnabled();
                 await capturar(page, "exportacao", false);
+                await page.goto(app.url);
+                await seletorArquivo(page).setInputFiles(arquivo);
+                await continuar(page).click();
             }
+            await duplicarPerfil(page, "Relatório de campo");
+            await continuar(page).click();
+            await ajustarRelatorio(page);
+            await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+            await personalizar(page).click();
+            for (const id of ["#editor-paragrafo", "#editor-pagina", "#editor-preliminares"]) {
+                await page.locator(id + " summary").click();
+            }
+            await expect(page.locator("#estilo-fonte")).toHaveValue("Georgia");
+            await page.locator("#editor-title").evaluate(elemento => elemento.blur());
+            await capturar(page, "editor-" + nome, true);
         }
         console.log("Capturas salvas em " + destino + " com Chromium " + browser.version() + ".");
     } finally {

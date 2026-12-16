@@ -115,3 +115,18 @@ O RSS é amostrado, sujeito a picos entre leituras. Fora do Linux ou sem acesso 
 - **Decisão.** Montar Documento, Formatação, Configurações e Exportação na página servida pelo Express. Manter o arquivo e os campos de capa em memória no navegador durante o fluxo. Persistir apenas tema, densidade e favoritos. Servir CSS, fontes e SVG na mesma origem e oferecer o limite de upload efetivo em `GET /configuracao`.
 - **Efeito.** O usuário pode avançar e voltar até a exportação sem enviar o arquivo antes de solicitar o download. Os três perfis existentes continuam resolvidos pelo servidor. A reorganização do adaptador HTTP conserva a operação em loopback e o contrato de formatação da ADR-0008.
 - **Validação.** Concentrar a comparação do CSS e os testes de navegador no mesmo check obrigatório do servidor. [Arquitetura](architecture.md) · [Testes](testing.md) · [Workflow](../.github/workflows/ci.yml)
+
+## ADR-0010 — Separar configuração reutilizável dos dados de exportação
+
+- **Data e estado.** 2026-12-16, aceita para 1.2.0. [T-010 e T-011](TODO.md#em-andamento)
+- **Contexto.** O mesmo documento pode usar estilos e dimensões distintos conforme a finalidade. As predefinições legadas também traziam comportamentos de capa e cabeçalho implícitos.
+- **Decisão.** Usar uma configuração com versão, predefinição base e substituições por campo. Aplicar validação no servidor antes da geração e compartilhar o esquema com a interface. Converter centímetros, pontos e fatores de entrelinhas na geração OOXML. O caminho legado representa explicitamente as regras históricas e continua disponível para pedidos sem `config`. [Validação HTTP](../http/opcoes.js) · [Esquema](../public/configuracao.js) · [Unidades](../unidades.js)
+- **Dados locais.** Guardar configurações reutilizáveis, tema, densidade e as escolhas de perfil no navegador. Os dados do documento e o texto livre de cabeçalho e rodapé pertencem à sessão e ao pedido de exportação. O JSON de perfil armazena a configuração e um nome. [Perfis e arquivos JSON](perfis.md)
+- **Paginação.** Criar seções para elementos iniciais habilitados com conteúdo e para o corpo. Usar o campo PAGE, contar a partir do número inicial configurado e aplicar a visibilidade da primeira página à primeira seção. [Seções geradas](../secoesDocx.js) · [API](api.md)
+
+## ADR-0011 — Comparar o conteúdo do pacote DOCX entre exportações
+
+- **Data e estado.** 2026-12-16, aceita para 1.2.0. [KI-005](KNOWN_ISSUES.md#ki-005--docx-varia-entre-execuções)
+- **Contexto.** A mesma entrada pode gerar ZIPs com bytes diferentes devido ao empacotamento e aos horários registrados pelo gerador.
+- **Decisão.** Para a mesma entrada e configuração, verificar a integridade do ZIP, comparar o conjunto de nomes de todas as partes e exigir igualdade no conteúdo descompactado de cada uma. Em `docProps/core.xml`, normalizar somente os valores de `dcterms:created` e `dcterms:modified`, que registram o instante de exportação. Os cabeçalhos ZIP, as datas de suas entradas e a ordem física de compactação pertencem ao contêiner.
+- **Alcance.** Diferenças de texto, ordem, estilos, estrutura, numeração ou relacionamentos resultam em falha. O teste usa duas exportações HTTP independentes da amostra de irrigação. [Teste de equivalência](../tests/integration/irrigacao.test.js)

@@ -1,18 +1,30 @@
 const mammoth = require("mammoth");
 
 const SECOES = /^(resumo|abstract|introdução|metodologia|resultados|discussão|conclusão|considerações finais|referências(?: bibliográficas)?)$/iu;
+const NIVEIS_TITULO = ["TITULO_SECCAO", "SUBTITULO", "TITULO_NIVEL_3", "TITULO_NIVEL_4", "TITULO_NIVEL_5"];
+const ESTILOS_WORD = [
+    [/^(normal|bodytext[23]?|corpodetexto[23]?|textodocorpo|formarecorpo|corpoformare)$/u, "PARAGRAFO_NORMAL"],
+    [/^(title|titulo)$/u, "TITULO_DOCUMENTO"],
+    [/^(subtitle|subtitulo)$/u, "SUBTITULO_DOCUMENTO"],
+    [/^(quote|intensequote|blockquote|citacao|citacaolonga|citacaointensa)$/u, "CITACAO_LONGA"],
+    [/^(bibliography|bibliografia|references?|referencias?|referenciasbibliograficas)$/u, "REFERENCIA"],
+    [/^(caption|legenda)$/u, "LEGENDA"],
+    [/^(footnotetext|endnotetext|nota|(?:textode)?nota(?:derodape|defim))$/u, "NOTA"],
+];
 
-function classificarParagrafo(texto, { styleId, styleName } = {}) {
+function classificarParagrafo(texto, { styleId, styleName, numbering } = {}) {
     // O Word pode usar um identificador em inglês e um nome localizado.
     for (const nome of [styleId, styleName]) {
         if (!nome) continue;
         const estilo = nome.toLowerCase().normalize("NFD").replace(/[\p{M}\s_-]/gu, "");
-        if (/^(quote|intensequote|blockquote|citacao|citacaolonga|citacaointensa)$/.test(estilo)) {
-            return "CITACAO_LONGA";
-        }
-        if (/^(heading|titulo|title)1?$/.test(estilo)) return "TITULO_SECCAO";
-        if (/^((heading|titulo|title)[2-9]|subtitulo|subtitle)$/.test(estilo)) return "SUBTITULO";
+        const nivel = /^(?:heading|titulo|title)([1-9])$/u.exec(estilo);
+        if (nivel) return NIVEIS_TITULO[Number(nivel[1]) - 1] ?? "SUBTITULO";
+        if (estilo === "heading") return "TITULO_SECCAO";
+        const correspondencia = ESTILOS_WORD.find(([regra]) => regra.test(estilo));
+        if (correspondencia) return correspondencia[1];
     }
+
+    if (numbering) return "PARAGRAFO_NORMAL";
 
     // A normalização serve apenas para identificar o tipo. O texto de saída é o original.
     const linha = texto.trim();

@@ -226,6 +226,31 @@ Atualizada a marca para FORMARE e implementado o fluxo responsivo com quatro eta
 
 As perdas estruturais do DOCX reconstruído e os perfis parciais seguem documentados. A personalização do roadmap depende de uma nova tarefa. [Limitações](limitations.md) · [Roadmap](../ROADMAP.md)
 
+### SESSION-0006 — FORMARE 1.2.0
+
+- Data: 2026-12-16
+- Branch: `feat/formare-v1.2.0`, sobre `ba1c7a2` do [PR #6](https://github.com/Sallmonella0/Formatador-texto/pull/6).
+- Estado: implementação local na branch. O PR registra a CI e a situação da integração. [Consulta do PR da branch](https://github.com/Sallmonella0/Formatador-texto/pulls?q=is%3Apr+head%3Afeat%2Fformare-v1.2.0)
+
+#### Contexto inicial
+
+A `main` estava na 1.1.0 e a consulta aos PRs e branches remotos não encontrou uma implementação equivalente. O trabalho usou um worktree isolado, preservando o checkout anterior. A proteção vigente confirmou `formatador-docx` como verificação obrigatória para `main`. [Ruleset](https://github.com/Sallmonella0/Formatador-texto/rules/29701486)
+
+#### Atividades e decisões
+
+T-010 e T-011 abrangem a configuração versionada, a organização do gerador, os perfis locais, a paginação e a equivalência entre exportações. O caminho moderno omite elementos iniciais vazios. O caminho legado mantém o comportamento anterior de capa, numeração e opções HTTP. O editor mantém a identidade FORMARE e a navegação em quatro etapas. Perfis salvos podem ser consultados antes da seleção de um DOCX. O documento e os dados de sessão ficam fora dos perfis locais e dos arquivos JSON de perfil. [API](api.md) · [Perfis](perfis.md) · [Decisões](DECISIONS.md#adr-0010--separar-configuração-reutilizável-dos-dados-de-exportação)
+
+#### Validação
+
+- Referência inicial em Node.js 24.22.3. Passaram 53 testes Node.js, 11 do Chromium e a verificação de paridade do CSS. Os testes de referência registraram o espaçamento, o cabeçalho e a abertura da seção de corpo dos três perfis legados antes da alteração do gerador. [Testes legados](../tests/unit/estilos-v12.test.js)
+- A amostra sintética de irrigação verificou 52 blocos em ordem, incluindo as 24 células, e a hierarquia `Heading1`, `Heading2` e `Heading3`. Duas exportações HTTP tiveram equivalência nas partes OOXML após normalizar os dois horários de geração. [Fixture](../tests/fixtures/irrigacao.js) · [Testes HTTP da amostra](../tests/integration/irrigacao.test.js)
+- LibreOfficeDev 26.8.0.0.alpha0 confirmou 1, 2, 2 e 3 páginas para corpo sozinho, folha de rosto com corpo, capa com corpo e as duas folhas com corpo. Com as duas folhas ativadas e os campos vazios, o documento teve uma página. A numeração iniciada em 3 com primeira página oculta continuou em 4 e 5. Ofício em paisagem mediu 936 × 612 pt e exibiu o campo PAGE com valor 7 no cabeçalho da amostra. [Testes de seções no OOXML](../tests/unit/secoesDocx.test.js)
+- Passaram 95 testes Node.js, 18 Chromium, instalação limpa, lint, cobertura, build com paridade do CSS e inicialização HTTP em loopback. Firefox e WebKit foram bloqueados pela falta dos binários após HTTP 403 na instalação. As capturas de desktop e celular usam o aplicativo real. O resultado da CI é associado ao SHA do PR. [Validação da 1.2.0](testing.md#validação-da-120)
+
+#### Limitações e pendências
+
+A reconstrução preserva texto no escopo testado. Tabelas, listas automáticas, ênfase original e quebras de página explícitas continuam casos de preservação estrutural, assim como mídias, equações, links, estilos locais, seções, cabeçalhos, rodapés e notas vinculadas. A amostra tipográfica do editor usa texto fictício. A renderização completa depende do editor de destino. O trabalho desta sessão termina na 1.2.0. [Limitações](limitations.md) · [Roadmap](../ROADMAP.md#13--preservação-documental)
+
 ## Importação de sessões anteriores
 
 1. Use relatórios disponibilizados pelo responsável e verifique commits, PRs, issues e execuções citados. Registre a origem e indique evidências ausentes ou resultados apenas relatados.

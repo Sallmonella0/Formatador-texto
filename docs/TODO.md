@@ -18,14 +18,15 @@ Prioridades **P0** crítica, **P1** alta, **P2** média e **P3** baixa. **Requis
 
 ## Em andamento
 
-Nenhuma tarefa de produto em implementação na data de referência.
+| ID | Trabalho e origem | Prioridade | Versão | Dependências | Estado desta entrega |
+| --- | --- | --- | --- | --- | --- |
+| T-010 | Tornar opções e perfis configuráveis. Requisito. | P1 | 1.2 | T-005, T-006 | Fluxo implementado com validação de configuração, opções por estilo, compatibilidade HTTP e perfis locais. A integração é acompanhada no PR. [Perfis](perfis.md) · [API](api.md) |
+| T-011 | Definir determinismo, capa e paginação. Requisito. | P1 | 1.2 | T-010 | Equivalência de OOXML e políticas de elementos iniciais, cabeçalho e numeração cobertas por testes. A integração é acompanhada no PR. [KI-004](KNOWN_ISSUES.md#ki-004--capa-vazia-e-perfis-parciais) · [KI-005](KNOWN_ISSUES.md#ki-005--docx-varia-entre-execuções) |
 
 ## Pendentes
 
 | ID | Trabalho e origem | Prioridade | Versão | Dependências | Critério de conclusão e referências |
 | --- | --- | --- | --- | --- | --- |
-| T-010 | Tornar opções e perfis configuráveis. Requisito. | P1 | 1.2 | T-005, T-006 | Separar validação HTTP, resolução de configuração e geração. Validar unidades e limites e manter opções antigas e resultados padrão por testes de regressão. [Roadmap](../ROADMAP.md#12--personalização) · [Gerador atual](../formatDocx.js) |
-| T-011 | Definir determinismo do arquivo e políticas de capa e paginação. Sugestão. | P1 | 1.2, proposta | T-010 | Confirmar o critério de equivalência entre saídas, proteger os perfis existentes com testes e estabelecer comportamento explícito para capa vazia. [KI-004](KNOWN_ISSUES.md#ki-004--capa-vazia-e-perfis-parciais) · [KI-005](KNOWN_ISSUES.md#ki-005--docx-varia-entre-execuções) |
 | T-012 | Preservar estruturas DOCX. Requisito. | P1 | 1.3 | T-007, T-008, T-010 | Comparar alteração seletiva do OOXML com modelo estrutural e validar imagens, tabelas, estilos, listas, cabeçalhos, rodapés e relacionamentos com fixtures independentes. [KI-003](KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx) |
 | T-013 | Implementar regras acadêmicas avançadas. Requisito. | P2 | 1.4 | T-010, T-012, normas e manuais confirmados | Perfis com referências, testes por regra e relatório de inconsistências. [Roadmap](../ROADMAP.md#14--normas-acadêmicas) |
 | T-014 | Validar prévia, comparação e PDF locais. Requisito. | P2 | 1.5 | T-012, T-013 | Provar consistência entre prévia e PDF usando configuração compartilhada e renderizador comum para paginação fiel. Validar fontes, geometria de página e limites por trabalho. [KI-010](KNOWN_ISSUES.md#ki-010--substituição-de-fontes-na-conversão) |

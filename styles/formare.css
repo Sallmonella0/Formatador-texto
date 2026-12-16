@@ -178,3 +178,55 @@ dialog form { margin-top: 20px; text-align: right }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important }
 }
+
+/* Personalização e gerenciamento de perfis */
+.profile-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px }
+.profile-tools button, .config-intro button, .editor-accordions button { min-height: 42px; padding: 8px 12px; border: 1px solid var(--border) }
+.profile-more { flex-basis: 100% }
+.profile-more > summary, .document-more > summary { color: var(--link); width: fit-content; padding-block: 8px; cursor: pointer }
+#profiles .card > label { overflow-wrap: anywhere }
+#profiles .card > label > span:nth-child(3) { min-width: 0 }
+#profiles .card > label .default-tag { display: inline; color: var(--link); font-size: .75rem; margin-inline-start: 8px }
+.config-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px }
+.config-intro, #editor, .document-data { margin-top: var(--space) }
+.config-intro p, .document-data > p, #style-help { margin-top: 6px; color: var(--muted); overflow-wrap: anywhere }
+.editor-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
+.editor-heading label { min-width: min(100%, 220px) }
+.editor-heading select { margin-top: 4px; padding: 6px 8px }
+.editor-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: var(--space); margin-top: 18px }
+.editor-accordions { display: grid; gap: 10px; min-width: 0 }
+.editor-accordions details { border: 1px solid var(--border); border-radius: 8px; padding: 0 12px }
+.editor-accordions details[open] { padding-bottom: 12px }
+.editor-accordions summary { cursor: pointer; padding-block: 12px; font-weight: 700 }
+.editor-values { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; margin: 3px 0 0 15px; overflow-wrap: anywhere }
+.editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 2px 0 14px }
+.editor-fields fieldset { display: grid; grid-column: 1 / -1; grid-template-columns: inherit; gap: 10px; padding: 10px; min-width: 0; border-radius: 8px; border: 1px solid var(--border) }
+.editor-fields legend { padding-inline: 4px; color: var(--muted) }
+.editor-fields label { min-width: 0; overflow-wrap: anywhere }
+.editor-fields label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 7px; min-height: 38px }
+.editor-fields input:not([type=checkbox]), .editor-fields select, #profile-name {
+    display: block; margin-top: 4px; width: 100%; min-width: 0; min-height: 41px;
+    border: 1px solid var(--muted); border-radius: 7px; background: var(--bg); padding: 5px 8px;
+}
+.editor-fields input[type=color] { padding: 4px }
+.editor-fields :disabled { opacity: .62 }
+.editor-actions { justify-content: flex-end }
+#save-edit, #confirm-name { background: var(--primary); color: white; border-color: transparent; font-weight: 700 }
+#save-edit:hover, #confirm-name:hover { background: var(--pressed); color: white }
+.type-sample { min-width: 0; padding: 14px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border) }
+.type-sample h3 { font-weight: 700 }
+.type-sample > p { color: var(--muted); font-size: .875rem; margin-top: 4px }
+#sample-paper { overflow: hidden; margin-top: 10px; background: #fff; color: #000; padding: 14px; border-radius: 6px }
+#sample-text { overflow-wrap: anywhere }
+.document-more { margin-top: 12px }
+.document-more .fields { margin-top: 8px }
+#band-data:empty { display: none }
+#name-error { color: var(--link); margin-top: 6px }
+@media (max-width: 800px) {
+    .editor-layout { grid-template-columns: minmax(0, 1fr) }
+    .type-sample { grid-row: 1 }
+    .editor-actions { justify-content: flex-start }
+}
+@media (max-width: 360px) {
+    .editor-fields { grid-template-columns: minmax(0, 1fr) }
+}

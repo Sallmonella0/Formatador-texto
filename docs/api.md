@@ -8,14 +8,18 @@ Retorna JSON com o limite efetivo de upload em bytes. O padrão é `{"limiteUplo
 
 ## `POST /formatar`
 
-Envie `multipart/form-data` com `file` contendo um DOCX e `options`, um campo opcional com um objeto JSON.
+Envie `multipart/form-data` com `file` contendo um DOCX e `options`, um campo opcional com um objeto JSON de até 64 KiB em UTF-8. A interface envia somente a configuração ativa e os dados do documento em edição. [Limites do servidor](CONTEXT.md#operação-individual)
 
-| Campo | Tipo | Padrão |
+| Campo de `options` | Tipo | Padrão |
 | --- | --- | --- |
 | `style` | `"abnt"`, `"apa"` ou `"custom"` | `"abnt"` |
 | `title` | String de título da capa | Vazia |
 | `author` | String de autoria | Vazia |
 | `institution` | String de instituição | Vazia |
+| `config` | Objeto de configuração da versão 1 | Ausente, ativa o fluxo legado |
+| `dados` | Objeto de dados individuais para exportação, requer `config` | Vazio |
+
+Clientes legados podem omitir `options` ou continuar enviando os quatro campos anteriores. O fluxo legado cria uma seção inicial para a capa, inclusive com os campos vazios, e começa a numeração do corpo em 2. Nele, APA e Personalizado conservam o autor no cabeçalho. [Testes de compatibilidade](../tests/unit/estilos-v12.test.js)
 
 ```sh
 curl --fail-with-body -F 'file=@examples/01-simples.docx' \
@@ -23,7 +27,23 @@ curl --fail-with-body -F 'file=@examples/01-simples.docx' \
   -o formatado.docx http://127.0.0.1:3001/formatar
 ```
 
-O sucesso retorna 200, `Cache-Control: no-store` e o DOCX como anexo `formatado.docx`. O erro retorna JSON com `error`. Uma transferência interrompida após o início do download pode fechar a conexão.
+### Configuração versionada
+
+`config.versao` deve ser `1`. `config.base` seleciona `abnt`, `apa`, `tecnico`, `profissional`, `escolar` ou `custom`, com ABNT como padrão. `estilos`, `pagina`, `capa` e `folhaRosto` podem substituir campos da predefinição. Campos omitidos são herdados, e valores explícitos como zero e falso são aplicados. A configuração passa por validação de chaves, tipos, intervalos, enumerações, dimensões, margens e recuos. [Campos e unidades](perfis.md#referência-da-configuração)
+
+`dados` aceita `titulo`, `subtitulo`, `autores`, `instituicao`, `curso`, `disciplina`, `professor`, `orientacao`, `coorientacao`, `cidade`, `ano`, `natureza`, `tipo`, `cabecalho` e `rodape`. Cada campo é uma string de até 240 unidades UTF-16. Os campos `titulo`, `autores` e `instituicao` substituem `title`, `author` e `institution` quando presentes. O arquivo e os dados individuais são usados na exportação da sessão.
+
+```sh
+curl --fail-with-body -F 'file=@examples/01-simples.docx' \
+  -F 'options={"config":{"versao":1,"base":"abnt","estilos":{"corpo":{"fonte":"Georgia","tamanho":11,"entrelinhas":1.5,"primeiraLinha":1.25}},"pagina":{"margens":{"esquerda":3.5}},"capa":false,"folhaRosto":false}}' \
+  -o relatorio-de-campo.docx http://127.0.0.1:3001/formatar
+```
+
+No fluxo versionado, capa e folha de rosto são independentes. Uma folha ativada sem conteúdo é omitida. As opções de numeração definem o início e a visibilidade na primeira página do documento completo. Uma primeira página sem número ainda conta na sequência.
+
+### Respostas
+
+O sucesso retorna HTTP 200, `Cache-Control: no-store` e o DOCX como anexo `formatado.docx`. Os erros retornam JSON com `error` em português. Uma transferência interrompida após o início do download pode fechar a conexão.
 
 | HTTP | Significado |
 | --- | --- |
@@ -34,5 +54,3 @@ O sucesso retorna 200, `Cache-Control: no-store` e o DOCX como anexo `formatado.
 | 500 | Falha interna ou de geração |
 | 503 | Já existe uma formatação em andamento |
 | 504 | Prazo de processamento excedido |
-
-[Limites e comportamento de execução](CONTEXT.md#operação-individual)
