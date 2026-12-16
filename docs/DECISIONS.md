@@ -79,3 +79,32 @@ Os registros descrevem decisões verificáveis. A data corresponde à evidência
 - **Consequências positivas.** A memória técnica acompanha o código e pode ser lida pelas duas ferramentas quando autorizadas.
 - **Limitações.** O registro depende de atualização nas tarefas futuras e de relatórios fornecidos para preencher lacunas. Informações privadas e credenciais ficam fora do repositório.
 - **Referências.** [AGENTS.md](../AGENTS.md) · [Contexto](CONTEXT.md) · [Histórico e importação](SESSION_LOG.md)
+
+## ADR-0007 — Limitar um pedido de cada vez no servidor individual
+
+- **Data e estado.** 2026-12-16, aceita para 1.0.1. [T-007](TODO.md#concluídas)
+- **Decisão.** Reservar uma vaga antes do multipart e mantê-la até a conclusão ou interrupção do download. Busboy substitui Formidable para contar o envelope e os campos durante o fluxo e limitar a cópia em memória. Um processo Node descartável valida e converte cada documento. Um timer no próprio leitor seria insuficiente durante trabalho síncrono. Um processo permite observar memória residente separada e encerrar também o trabalho nativo. Há um custo de inicialização e cópia por IPC.
+- **Integridade.** Yauzl percorre o diretório de forma sequencial antes de inflar as partes. Verificamos quantidade, soma, unicidade, criptografia, tamanho real e CRC. JSZip passou de dependência de desenvolvimento para produção para remontar em memória as partes validadas sem compressão. Assim o leitor recebe apenas essas partes. A validação do pacote não certifica conformidade integral com OOXML.
+- **Recuperação.** O pai encerra o filho por prazo, excesso de RSS observado no Linux ou desconexão. Aguarda o fechamento antes de liberar a vaga. O filho tem limite de old space, verifica o pico de RSS e roda com permissões de leitura do projeto, sem permissão de escrita. Saída padrão e de erro descartadas. A aplicação não configura dumps. Em ambientes sensíveis, desative dumps e proteja a memória de troca no sistema operacional.
+
+### Medições e escolha dos limites
+
+Amostras fictícias em Linux com 2 CPUs de cota, 8 GiB, Node 24.22.3. Uma execução por linha, da criação ao encerramento do filho, incluindo IPC. Pico observado via VmHWM em intervalos de 5 ms. Parágrafos numerados com oito repetições de uma frase de 44 caracteres, gerados com docx. Partes de mídia sintéticas sem referências, de bytes repetidos, recompactadas com DEFLATE. Os tempos orientam a configuração inicial e variam conforme máquina e estrutura do XML.
+
+| Parágrafos | Mídia | Entradas | Bytes expandidos | Tempo | Pico do filho |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 30 | 0 | 20 | 33.406 | 327 ms | 65,5 MiB |
+| 1.000 | 0 | 20 | 454.316 | 472 ms | 120,3 MiB |
+| 3.000 | 12 MiB | 33 | 13.907.228 | 788 ms | 213,2 MiB |
+| 5.000 | 16 MiB | 37 | 18.971.532 | 942 ms | 292,9 MiB |
+| 100 | 900 KiB | 921 | 985.316 | 602 ms | 101,6 MiB |
+
+Os 48 MiB expandidos comportam mais do dobro da maior amostra e as 1.024 entradas cobrem o caso com muitas partes pequenas. O orçamento de 512 MiB deixa cerca de 219 MiB acima do pico observado. Reservamos metade para a geração antiga do V8 e margem para buffers e bibliotecas nativas. Um pedido por vez evita multiplicar os picos em uso individual. Os 15 s de processamento acomodam máquinas mais lentas e os 30 s por transferência admitem 20 MiB a cerca de 0,67 MiB/s em loopback. A saída segue o teto de entrada para limitar a cópia entre processos. Os limites são independentes. Um XML denso pode atingir o teto de memória antes do limite de expansão.
+
+O RSS é amostrado, sujeito a picos entre leituras. Fora do Linux ou sem acesso a /proc, a verificação pelo filho depende de seu event loop, inclusive a leitura do pico ao concluir. O heap limitado não cobre buffers nativos nem a memória do pai. Para um teto rígido de memória total seria necessário isolamento pelo sistema operacional. [Configuração](../limites.js)
+
+## ADR-0008 — Privacidade por origem local
+
+- **Data e estado.** 2026-12-16, aceita para 1.0.1. [T-008](TODO.md#concluídas)
+- **Decisão.** Escutar em 127.0.0.1 e manter a porta 3001. Retirar cors, validar Host e Origin do navegador, restringir recursos da página à origem local e enviar no-store em /formatar. Clientes locais sem Origin continuam compatíveis. Erros públicos em português omitem detalhes internos.
+- **Fronteira.** A interface envia o arquivo ao servidor local. O controle de origem não autentica processos locais. O modelo de permissões do Node 24 restringe escrita, sem garantir bloqueio de rede. O fluxo usa bibliotecas locais, leitura externa desativada e testes com conexões monitoradas. [Operação e limites](CONTEXT.md#operação-individual)

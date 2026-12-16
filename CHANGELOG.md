@@ -1,6 +1,6 @@
 # Changelog
 
-Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). `1.0.0` identifica a versão declarada no código. O histórico consultado não contém uma tag ou release publicada para essa versão.
+Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). `1.0.1` identifica a versão declarada no código. A estabilização não inclui publicação de tag ou release.
 
 ## [Não lançado]
 
@@ -11,6 +11,22 @@ Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepacha
 ### Alterado
 
 - Instruções de continuidade entre sessões acrescentadas ao [`AGENTS.md`](AGENTS.md).
+
+## 1.0.1 — Estabilização técnica
+
+### Segurança
+
+- Escuta individual em loopback, validação de origem, remoção de CORS amplo, download sem cache e erros sem conteúdo privado.
+- Limites de upload, expansão, partes, memória, concorrência, tempo e saída. Verificação de integridade antes da leitura pelo Mammoth.
+
+### Alterado
+
+- Execução em processo descartável, com interrupção efetiva e recuperação da vaga. Mensagens de envio e download em português.
+- Busboy substitui Formidable, yauzl valida o pacote e JSZip passa a dependência de produção. Os três perfis e a rota permanecem compatíveis.
+
+### Adicionado
+
+- 25 testes de limites, privacidade, falhas e recuperação. [Configuração e operação](docs/CONTEXT.md#operação-individual)
 
 ## 1.0.0 — Base funcional registrada em 2026-12-16
 

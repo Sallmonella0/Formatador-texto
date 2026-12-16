@@ -177,6 +177,35 @@ Quando autorizada a v1.0.1, definir e testar os limites de recursos e validar a 
 
 [Roadmap da v1.0.1](../ROADMAP.md#101--estabilização-técnica) · [Tarefas](TODO.md#pendentes) · [Problemas conhecidos](KNOWN_ISSUES.md)
 
+### SESSION-0004 — Estabilização técnica
+
+- Data: 2026-12-16
+- Versão: 1.0.1
+- Branch: `fix/v1.0.1-technical-stabilization`, sobre `21f4273` do [PR #4](https://github.com/Sallmonella0/Formatador-texto/pull/4).
+- Estado: implementação validada localmente. O PR da branch registra a CI e a integração.
+
+#### Solicitação e contexto
+
+Atender T-007 e T-008 no modo individual. Checkout inicial limpo, branches anteriores preservadas. Apenas main no remoto, quatro PRs integrados e [CI da base aprovada](https://github.com/Sallmonella0/Formatador-texto/actions/runs/49879329637).
+
+#### Atividades e decisões
+
+Medição com amostras sintéticas, limites centralizados, multipart limitado, validação sequencial e processo descartável. Política de loopback e privacidade, tratamento de erros no servidor e no download. Atualizados manifesto, lockfile, servidor, script da página e memória técnica. Acrescentados limites.js, upload.js, isolamento.js, pacote.js, trabalho.js, fixture de bloqueio, testes de integração e unidade. [ADR-0007 e ADR-0008](DECISIONS.md#adr-0007--limitar-um-pedido-de-cada-vez-no-servidor-individual)
+
+#### Problemas e soluções
+
+A recusa antecipada com fechamento imediato podia interromper a escrita do cliente antes da leitura do erro. O servidor descarta o restante sem armazená-lo, com prazo de um segundo. A suíte verifica a recuperação após interrupção, expiração, erro de geração e saída inesperada do processo. Confere o encerramento pelo PID e pelo canal de comunicação.
+
+#### Validação
+
+- Node 24.22.3, npm ci, lint, npm test com 52 aprovados (27 originais e 25 novos), zero falhas ou ignorados. npm audit sem avisos. npm start verificado por HTTP, escuta em 127.0.0.1:3001 e origem externa recusada.
+- `node --test --experimental-test-coverage --test-coverage-include='*.js'` mediu os oito módulos de backend, sem interface, fixtures ou dependências. 98,97% de linhas, 93,27% de ramos e 92,73% de funções nesta execução. A referência foi 97,56%, 92,59% e 95,00%. O novo conjunto inclui callbacks defensivos e de cancelamento. A inicialização direta foi exercitada fora da medição. Os caminhos de erro e o momento do cancelamento podem variar entre execuções.
+- [Testes HTTP](../tests/integration/limites.test.js) e [testes do processamento](../tests/unit/trabalho.test.js). KI-006 e KI-007 resolvidos no escopo individual.
+
+#### Pendências e próximos passos
+
+RSS amostrado, sem garantia de teto global rígido. Permanecem as perdas estruturais da reconstrução, as limitações de perfis e a necessidade de testar a interface no navegador. Aguardar autorização para v1.1. Sem tag ou release.
+
 ## Importação de sessões anteriores
 
 1. Use relatórios disponibilizados pelo responsável e verifique commits, PRs, issues e execuções citados. Registre a origem e indique evidências ausentes ou resultados apenas relatados.

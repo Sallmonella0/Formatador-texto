@@ -78,6 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.append("file", file);
         formData.append("options", JSON.stringify(options));
 
+        let mensagem = "Envio interrompido. Confira o servidor local e tente novamente.";
         try {
             const response = await fetch("/formatar", {
                 method: "POST",
@@ -86,26 +87,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || "Erro desconhecido ao formatar.");
+                return alert(errorData.error || "Não foi possível formatar o documento.");
             }
 
+            mensagem = "Não foi possível baixar o documento. Tente novamente.";
             const blob = await response.blob();
-            
-            // Lógica de download
-            const url = window.URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url;
-            a.download = "formatado.docx"; // Nome do ficheiro
-            document.body.appendChild(a); // Adiciona o link à página
-            
-            a.click(); // 1. CLICA NO LINK PARA INICIAR O DOWNLOAD
-            
-            a.remove(); // 2. Remove o link (agora já pode)
-            window.URL.revokeObjectURL(url); // 3. Liberta a memória do blob
-            
-        } catch (err) {
-            console.error(err);
-            alert(`Erro ao formatar o documento: ${err.message}`);
+            const url = window.URL.createObjectURL(blob);
+            try {
+                a.href = url;
+                a.download = "formatado.docx";
+                document.body.appendChild(a);
+                a.click();
+            } finally {
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            }
+        } catch {
+            alert(mensagem);
         } finally {
             setLoading(false);
         }
