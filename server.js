@@ -1,86 +1,85 @@
-const express = require('express');
-const { formidable } = require('formidable');
-const fs = require('fs');
-const cors = require('cors');
-const path = require('path');
-const { formatDocx } = require('./formatDocx');
-
-const mammoth = require("mammoth");
+const path = require("node:path");
+const { Writable } = require("node:stream");
+const cors = require("cors");
+const express = require("express");
+const { formidable, multipart } = require("formidable");
+const { analisarDocx } = require("./analisarDocx");
+const { formatDocx } = require("./formatDocx");
 
 const app = express();
 const PORT = 3001;
+const LIMITE = 20 * 1024 * 1024;
 app.use(cors());
-app.use(express.static(path.join(__dirname)));
+app.use("/public", express.static(path.join(__dirname, "public")));
+app.get(["/", "/index.html"], (req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/script.js", (req, res) => res.sendFile(path.join(__dirname, "script.js")));
 
-const extractStringValue = (field) => {
-    if (!field) return '';
-    if (Array.isArray(field)) return field.length > 0 ? field[0] : '';
-    return String(field);
-};
-
-function classificarParagrafo(texto) {
-    if (/^["“«][\s\S]+["”»]$/u.test(texto) &&
-        (texto.split("\n").length > 3 || texto.split(/\s+/u).length >= 40)) {
-        return "CITACAO_LONGA";
-    }
-
-    const numerado = /^\d{1,2}(?:\.\d+)*\.?\s+\p{L}/u.test(texto);
-    const maiusculas = /\p{Lu}/u.test(texto) && texto === texto.toUpperCase();
-    const secao = /^(resumo|abstract|introdução|metodologia|resultados|discussão|conclusão|considerações finais|referências(?: bibliográficas)?)$/iu.test(texto);
-    if (texto.length <= 120 && !/[.!?;]$/u.test(texto) && !texto.includes("\n") &&
-        (numerado || maiusculas || secao)) {
-        return "TITULO_SECCAO";
-    }
-    return "PARAGRAFO_NORMAL";
+function lerOpcoes(valor) {
+    const opcoes = JSON.parse(valor ?? "{}");
+    if (!opcoes || typeof opcoes !== "object" || Array.isArray(opcoes)) return null;
+    const { style = "abnt", title = "", author = "", institution = "" } = opcoes;
+    if (!["abnt", "apa", "custom"].includes(style)) return null;
+    if (![title, author, institution].every(campo => typeof campo === "string")) return null;
+    return { style, title, author, institution };
 }
 
-app.post('/formatar', (req, res) => {
-    const form = formidable({ multiples: false, maxFileSize: 20 * 1024 * 1024 });
+app.post("/formatar", async (req, res) => {
+    if (!req.is("multipart/form-data")) {
+        return res.status(400).json({ error: "Envie o arquivo em um formulário multipart." });
+    }
 
-    form.parse(req, async (err, fields, files) => {
-        if (err) {
-            return res.status(500).json({ error: "Erro ao processar upload." });
-        }
-
-        const file = Array.isArray(files.file) ? files.file[0] : files.file;
-        const optionsString = extractStringValue(fields.options);
-        
-        if (!file) return res.status(400).json({ error: "Nenhum arquivo enviado." });
-
-        try {
-            const buffer = fs.readFileSync(file.filepath);
-            let options = optionsString ? JSON.parse(optionsString) : {};
-            
-            const style = extractStringValue(options.style);
-            const title = extractStringValue(options.title);
-            const author = extractStringValue(options.author);
-            const institution = extractStringValue(options.institution);
-
-            const { value } = await mammoth.extractRawText({ buffer });
-            const estruturaDoTexto = value.split(/\n{2,}/)
-                .map(texto => texto.trim())
-                .filter(Boolean)
-                .map(texto => ({ texto, tipo: classificarParagrafo(texto) }));
-
-            const formatted = await formatDocx(
-                estruturaDoTexto,
-                style, 
-                { title, author, institution }
-            );
-
-            res.setHeader("Content-Disposition", "attachment; filename=formatado.docx");
-            res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-            return res.send(formatted);
-
-        } catch (e) {
-            console.error("ERRO CRÍTICO NA FORMATAÇÃO:", e);
-            return res.status(500).json({ error: `Erro interno: ${e.message}` });
-        }
+    // Um único arquivo por requisição, sem criar cópias temporárias em disco.
+    const partes = [];
+    const form = formidable({
+        enabledPlugins: [multipart],
+        maxFiles: 1,
+        maxFileSize: LIMITE,
+        maxFieldsSize: 64 * 1024,
+        fileWriteStreamHandler: () => new Writable({
+            write(chunk, encoding, done) {
+                partes.push(chunk);
+                done();
+            },
+        }),
     });
+
+    let opcoes;
+    try {
+        const [fields, files] = await form.parse(req);
+        const arquivo = files.file?.[0];
+        if (!arquivo) return res.status(400).json({ error: "Nenhum arquivo enviado." });
+        if (!/\.docx$/i.test(arquivo.originalFilename)) {
+            return res.status(400).json({ error: "Selecione um arquivo .docx." });
+        }
+        opcoes = lerOpcoes(fields.options?.[0]);
+    } catch (erro) {
+        if (erro.httpCode === 413) {
+            return res.status(413).json({ error: "Envie um único arquivo de até 20 MiB." });
+        }
+        return res.status(400).json({ error: "Arquivo ou opções inválidos." });
+    }
+    if (!opcoes) return res.status(400).json({ error: "Opções de formatação inválidas." });
+
+    let paragrafos;
+    try {
+        paragrafos = await analisarDocx(Buffer.concat(partes));
+    } catch {
+        return res.status(400).json({ error: "Documento DOCX inválido ou corrompido." });
+    }
+    if (!paragrafos.some(p => p.texto.trim())) {
+        return res.status(400).json({ error: "O documento não contém texto." });
+    }
+
+    try {
+        const resultado = await formatDocx(paragrafos, opcoes.style, opcoes);
+        return res.attachment("formatado.docx").send(resultado);
+    } catch {
+        return res.status(500).json({ error: "Não foi possível gerar o documento." });
+    }
 });
 
 module.exports = app;
 
-if (require.main === module) app.listen(PORT, () => {
-    console.log(`Servidor Node.js rodando! Acesse http://localhost:${PORT} no seu navegador.`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => console.log('Servidor em http://localhost:' + PORT));
+}

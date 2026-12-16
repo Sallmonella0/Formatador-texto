@@ -1,133 +1,104 @@
-const { Document, Packer, Paragraph, TextRun, Header, Footer, AlignmentType, PageNumber, NumberFormat } = require("docx");
+const {
+    AlignmentType, Document, Footer, Header, HeadingLevel, NumberFormat,
+    Packer, PageNumber, Paragraph, SectionType, Tab, TextRun,
+} = require("docx");
 
-// --- Definição de Estilos Detalhada ---
-
-// Valores em Twips
-const MARGINS_ABNT = { top: 1701, right: 1134, bottom: 1134, left: 1701 };
-const MARGINS_APA = { top: 1440, right: 1440, bottom: 1440, left: 1440 };
-
-const STYLES = {
-  abnt: {
-    // Corpo de texto
-    PARAGRAFO_NORMAL: {
-      font: "Times New Roman",
-      fontSize: 24, // 12pt
-      spacing: { line: 360 }, // 1.5
-      indent: { firstLine: 720 }, // 1.25cm
+// Margens em twips, tamanhos em meios pontos e entrelinhas em múltiplos de 240.
+const MARGENS_UNIFORMES = { top: 1440, right: 1440, bottom: 1440, left: 1440 };
+const ESTILOS = {
+    abnt: {
+        font: "Times New Roman", size: 24, line: 360,
+        margin: { top: 1701, right: 1134, bottom: 1134, left: 1701 },
+        citacao: { size: 20, line: 240, left: 2268 },
     },
-    // Título de Secção (Ex: 1. INTRODUÇÃO)
-    TITULO_SECCAO: {
-      font: "Times New Roman",
-      fontSize: 24, // 12pt
-      bold: true,
-      spacing: { line: 360, before: 240, after: 120 }, // Espaçamento 1.5, com espaço antes/depois
-      indent: { firstLine: 0 }, // Sem recuo
+    apa: {
+        font: "Arial", size: 22, line: 480, margin: MARGENS_UNIFORMES,
+        citacao: { size: 22, line: 480, left: 720 },
     },
-    // Citação Longa (Mais de 3 linhas)
-    CITACAO_LONGA: {
-      font: "Times New Roman",
-      fontSize: 20, // 10pt
-      spacing: { line: 240 }, // Simples
-      indent: { firstLine: 0, left: 2268 }, // Recuo de 4cm (4 * 567)
-    }
-  },
-  apa: {
-    // (Poderia definir os estilos APA aqui também)
-    PARAGRAFO_NORMAL: { font: "Arial", fontSize: 22, spacing: { line: 480 }, indent: { firstLine: 720 } },
-    TITULO_SECCAO: { font: "Arial", fontSize: 22, bold: true, spacing: { line: 480 }, indent: { firstLine: 0 } },
-    CITACAO_LONGA: { font: "Arial", fontSize: 22, spacing: { line: 480 }, indent: { firstLine: 0, left: 720 } }, // APA recua o bloco todo
-  },
+    custom: {
+        font: "Calibri", size: 26, line: 480, margin: MARGENS_UNIFORMES,
+        citacao: { size: 26, line: 480, left: 720 },
+    },
 };
 
-// Função auxiliar para criar o parágrafo
-function criarParagrafo(item, stylesNorma) {
-  if (!item || typeof item.texto !== 'string') {
-    return new Paragraph({}); // Retorna um parágrafo vazio se o item for inválido
-  }
-  
-  const estilo = stylesNorma[item.tipo] || stylesNorma.PARAGRAFO_NORMAL;
-
-  return new Paragraph({
-    spacing: estilo.spacing,
-    indent: estilo.indent,
-    children: [
-      new TextRun({
-        text: item.texto,
-        font: estilo.font,
-        size: estilo.fontSize,
-        bold: estilo.bold || false,
-      }),
-    ],
-  });
+function criarTrechos(texto, fonte) {
+    return texto.split(/(\n|\t)/).map(parte => {
+        if (parte === "\n") return new TextRun({ ...fonte, break: 1 });
+        if (parte === "\t") return new TextRun({ ...fonte, children: [new Tab()] });
+        return new TextRun({ ...fonte, text: parte });
+    });
 }
 
-// --- FUNÇÃO PRINCIPAL (MODIFICADA) ---
-exports.formatDocx = async function formatDocx(
-  estruturaDoTexto, // Recebe o JSON, não o buffer!
-  styleKey,
-  info
-) {
-  const stylesNorma = STYLES[styleKey] || STYLES.abnt;
-  const margin = (styleKey === 'abnt') ? MARGINS_ABNT : MARGINS_APA;
+function criarParagrafo({ texto, tipo }, estilo) {
+    const titulo = tipo === "TITULO_SECCAO" || tipo === "SUBTITULO";
+    const citacao = tipo === "CITACAO_LONGA";
+    const { size, line } = citacao ? estilo.citacao : estilo;
+    const spacing = { line };
+    if (titulo && estilo === ESTILOS.abnt) {
+        spacing.before = 240;
+        spacing.after = 120;
+    }
+    const opcoes = {
+        spacing,
+        indent: { firstLine: titulo || citacao ? 0 : 720, left: citacao ? estilo.citacao.left : 0 },
+        children: criarTrechos(texto, { font: estilo.font, size, bold: titulo }),
+    };
+    if (titulo) {
+        opcoes.heading = tipo === "SUBTITULO" ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_1;
+    }
+    if (citacao) opcoes.style = "Quote";
+    return new Paragraph(opcoes);
+}
 
-  // CAPA (Idêntica a antes)
-  const coverPage = [
-    new Paragraph({
-      alignment: AlignmentType.CENTER, spacing: { line: 360 },
-      children: [new TextRun({ text: info?.institution || "", bold: true, size: stylesNorma.PARAGRAFO_NORMAL.fontSize })],
-    }),
-    new Paragraph({ text: "", spacing: { line: 720 } }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER, spacing: { line: 360 },
-      children: [new TextRun({ text: info?.title || "", bold: true, size: stylesNorma.PARAGRAFO_NORMAL.fontSize + 2 })],
-    }),
-    new Paragraph({ text: "", spacing: { line: 720 } }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER, spacing: { line: 360 },
-      children: [new TextRun({ text: info?.author || "", size: stylesNorma.PARAGRAFO_NORMAL.fontSize })],
-    }),
-  ];
+function criarCapa({ institution = "", title = "", author = "" }, { font, size, line }) {
+    return [institution, title, author].map((text, indice) => new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { line, before: indice === 0 ? 0 : 720 },
+        children: [new TextRun({
+            text, font, size: indice === 1 ? size + 2 : size, bold: indice !== 2,
+        })],
+    }));
+}
 
-  // CABEÇALHO e RODAPÉ (Idênticos a antes, com a correção)
-  const header = new Header({
-    children: [
-      new Paragraph({ alignment: AlignmentType.RIGHT, children: [
-        new TextRun({ text: styleKey === 'abnt' ? "" : (info?.author || ""), italics: true, size: 20 })
-      ]}),
-    ],
-  });
-  const footer = new Footer({
-    children: [
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new TextRun({ children: [PageNumber.CURRENT], size: 20 })
-      ]}),
-    ],
-  });
+async function formatDocx(estruturaDoTexto, styleKey, info = {}) {
+    const estilo = ESTILOS[styleKey] ?? ESTILOS.abnt;
+    const { margin, font } = estilo;
+    const header = new Header({
+        children: [new Paragraph({
+            alignment: AlignmentType.RIGHT,
+            children: [new TextRun({
+                text: estilo === ESTILOS.abnt ? "" : (info.author || ""), font, italics: true, size: 20,
+            })],
+        })],
+    });
+    const footer = new Footer({
+        children: [new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({ children: [PageNumber.CURRENT], font, size: 20 })],
+        })],
+    });
 
-  // --- CONTEÚDO PRINCIPAL (MODIFICADO) ---
-  const body = estruturaDoTexto.map(item => criarParagrafo(item, stylesNorma));
+    const doc = new Document({
+        styles: { paragraphStyles: [{ id: "Quote", name: "Quote", basedOn: "Normal" }] },
+        sections: [
+            {
+                properties: { page: { margin } },
+                headers: { default: header },
+                footers: { default: new Footer({ children: [] }) },
+                children: criarCapa(info, estilo),
+            },
+            {
+                properties: {
+                    type: SectionType.NEXT_PAGE,
+                    page: { margin, pageNumbers: { start: 2, formatType: NumberFormat.DECIMAL } },
+                },
+                headers: { default: header },
+                footers: { default: footer },
+                children: estruturaDoTexto.map(item => criarParagrafo(item, estilo)),
+            },
+        ],
+    });
+    return Packer.toBuffer(doc);
+}
 
-  // DOCUMENTO FINAL (Com secções para a capa não ter número)
-  const doc = new Document({
-    sections: [
-      // Secção 1: Capa (Sem rodapé)
-      {
-        properties: { page: { margin } },
-        headers: { default: header },
-        footers: { default: new Footer({ children: [] }) },
-        children: coverPage,
-      },
-      // Secção 2: Corpo (Com rodapé)
-      {
-        properties: {
-          page: { margin, pageNumbers: { start: 2, formatType: NumberFormat.DECIMAL } }
-        },
-        headers: { default: header },
-        footers: { default: footer },
-        children: [new Paragraph({ text: "", spacing: { line: 720 } }), ...body],
-      },
-    ],
-  });
-
-  return await Packer.toBuffer(doc);
-};
+module.exports = { formatDocx };
