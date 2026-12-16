@@ -1,5 +1,4 @@
-// --- ESTA É A LINHA QUE CORRIGE O ERRO 'DECIMAL' ---
-const { Document, Packer, Paragraph, TextRun, Header, Footer, AlignmentType, PageNumber, PageNumberFormat, Spacing, Indent } = require("docx");
+const { Document, Packer, Paragraph, TextRun, Header, Footer, AlignmentType, PageNumber, NumberFormat } = require("docx");
 
 // --- Definição de Estilos Detalhada ---
 
@@ -42,7 +41,6 @@ const STYLES = {
 
 // Função auxiliar para criar o parágrafo
 function criarParagrafo(item, stylesNorma) {
-  // Garante que 'item' e 'item.texto' existem, mesmo que a IA falhe
   if (!item || typeof item.texto !== 'string') {
     return new Paragraph({}); // Retorna um parágrafo vazio se o item for inválido
   }
@@ -107,7 +105,6 @@ exports.formatDocx = async function formatDocx(
   });
 
   // --- CONTEÚDO PRINCIPAL (MODIFICADO) ---
-  // Mapeia o JSON da IA para Parágrafos do DOCX
   const body = estruturaDoTexto.map(item => criarParagrafo(item, stylesNorma));
 
   // DOCUMENTO FINAL (Com secções para a capa não ter número)
@@ -122,11 +119,8 @@ exports.formatDocx = async function formatDocx(
       },
       // Secção 2: Corpo (Com rodapé)
       {
-        properties: { 
-          page: { margin },
-          // ESTA É A LINHA QUE CAUSA O ERRO (Linha ~129)
-          // Ela precisa do PageNumberFormat.DECIMAL
-          pageNumber: { start: 2, formatType: PageNumberFormat.DECIMAL }
+        properties: {
+          page: { margin, pageNumbers: { start: 2, formatType: NumberFormat.DECIMAL } }
         },
         headers: { default: header },
         footers: { default: footer },

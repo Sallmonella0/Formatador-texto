@@ -78,8 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.append("options", JSON.stringify(options));
 
         try {
-            // A API está rodando na porta 3001
-            const response = await fetch("http://localhost:3001/formatar", {
+            const response = await fetch("/formatar", {
                 method: "POST",
                 body: formData,
             });
