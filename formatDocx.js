@@ -204,4 +204,4 @@ async function formatDocx(estruturaDoTexto, styleKey, info = {}) {
     return Packer.toBuffer(documento);
 }
 
-module.exports = { formatDocx };
+module.exports = { formatDocx, CATEGORIAS };
