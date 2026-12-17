@@ -2,6 +2,7 @@
 
 const path = require("node:path");
 const { mkdir } = require("node:fs/promises");
+const { documento } = require("../fixtures/documentos");
 const { chromium, devices, expect } = require("@playwright/test");
 const {
     chromiumOptions, iniciarAplicacao, arquivoFicticio, continuar, baixar,
@@ -15,6 +16,36 @@ async function capturar(page, nome, fullPage = true) {
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.screenshot({ path: path.join(destino, nome + ".png"), fullPage, animations: "disabled" });
+}
+
+async function capturarPreservacao(page, arquivo, nome) {
+    const buffer = await documento([
+        "INVENTÁRIO DO JARDIM AURORA · 01",
+        "Primeira coleta de amostras.",
+        "OBSERVAÇÕES DE CAMPO",
+        "A temperatura do solo foi registrada no início da manhã.",
+    ]);
+    await seletorArquivo(page).setInputFiles({ ...arquivo, buffer });
+    await continuar(page).click();
+    await continuar(page).click();
+    await preencherCapa(page);
+    await expect(page.locator("#modes :checked")).toHaveValue("conservador");
+    await ajustarRelatorio(page);
+    await page.locator("#perfil-capa").check();
+    await page.locator("#apply-edit").click();
+    await capturar(page, "modos-" + nome);
+    await continuar(page).click();
+    await expect(baixar(page)).toBeEnabled();
+    await expect(page.locator("#body-info")).toContainText("Georgia");
+    const seletores = page.locator("#decisions select");
+    await expect(seletores).toHaveCount(2);
+    await seletores.last().selectOption("nivel1");
+    await seletores.last().blur();
+    await capturar(page, "resumo-" + nome);
+    await page.locator("#inspection").screenshot({
+        path: path.join(destino, "revisao-" + nome + ".png"),
+        animations: "disabled",
+    });
 }
 
 async function main() {
@@ -33,6 +64,10 @@ async function main() {
         for (const [contexto, nome] of [[desktop, "desktop"], [mobile, "mobile"]]) {
             const page = await contexto.newPage();
             await page.goto(app.url);
+            if (process.argv.includes("--preservacao")) {
+                await capturarPreservacao(page, arquivo, nome);
+                continue;
+            }
             if (fluxoCompleto && nome === "desktop") {
                 await expect(page.locator("#limit")).toHaveText(".docx · até 20 MiB");
                 await capturar(page, "documento", false);
