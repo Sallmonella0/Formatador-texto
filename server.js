@@ -30,7 +30,7 @@ function criarApp(limites = padrao, processar = executar) {
     app.get("/configuracao", (req, res) => {
         res.set("Cache-Control", "no-store").json({ limiteUpload: limites.arquivo });
     });
-    app.post("/formatar", rotaFormatar(limites, processar));
+    app.post(["/formatar", "/analisar"], rotaFormatar(limites, processar));
     app.use((err, req, res, next) => {
         if (res.headersSent) return res.destroy();
         if (err.status === 404) return next();
