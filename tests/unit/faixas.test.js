@@ -79,3 +79,23 @@ test("conservador aplica apenas a margem escolhida sem alterar as demais", async
         assert.equal(depois.getAttributeNS(W, lado), antes.getAttributeNS(W, lado));
     }
 });
+
+test("PAGE dividido após outro campo continua único no rodapé", async () => {
+    const zip = await amostra(true);
+    const nome = "word/footer1.xml";
+    const doc = await lerXml(zip, nome);
+    const instrucao = doc.getElementsByTagNameNS(W, "instrText")[0];
+    const run = instrucao.parentNode;
+    const paragrafo = run.parentNode;
+    const data = paragrafo.cloneNode(true);
+    data.getElementsByTagNameNS(W, "instrText")[0].textContent = " DATE ";
+    paragrafo.parentNode.insertBefore(data, paragrafo);
+    instrucao.textContent = " PA";
+    const fim = instrucao.cloneNode(false);
+    fim.textContent = "GE ";
+    run.insertBefore(fim, instrucao.nextSibling);
+    gravarXml(zip, nome, doc);
+    const original = await zip.file(nome).async("nodebuffer");
+    await aplicar(zip, { capa: false, pagina: { numeracao: { ativa: true } } });
+    assert.deepEqual(await zip.file(nome).async("nodebuffer"), original);
+});

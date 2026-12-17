@@ -92,7 +92,7 @@ function conferirEstruturas(saida) {
         assert.doesNotMatch(elementos(p, "w:pStyle")[0]?.getAttribute("w:val") ?? "", /Heading|Title/iu);
         assert.equal(elementos(p, "w:outlineLvl").length, 0);
     }
-    for (const tag of ["w:tblPr", "w:tblGrid", "w:tcPr", "w:numPr", "w:drawing", "w:sym", "m:oMath",
+    for (const tag of ["w:tbl", "w:tblPr", "w:tblGrid", "w:tcPr", "w:numPr", "w:drawing", "w:sym", "m:oMath",
         "w:hyperlink", "w:bookmarkStart", "w:bookmarkEnd", "w:fldSimple", "w:footnoteReference",
         "w:commentRangeStart", "w:commentRangeEnd", "w:commentReference", "w:ins", "w:del"]) {
         const esperado = elementos(original.doc, tag).map(estrutura);

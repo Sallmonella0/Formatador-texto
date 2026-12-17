@@ -141,9 +141,11 @@ async function configurar(zip, modelo, partes, editar) {
 
 function temPagina(no) {
     const simples = Array.from(no.getElementsByTagNameNS(W, "fldSimple"));
-    const campos = Array.from(no.getElementsByTagNameNS(W, "instrText"), n => n.textContent);
-    const instrucao = campos.join("");
-    return campos.some(c => /^\s*PAGE\b/iu.test(c)) || /^\s*PAGE\b/iu.test(instrucao) || simples.some(n => /^\s*PAGE\b/iu.test(n.getAttributeNS(W, "instr")));
+    const campos = Array.from(no.getElementsByTagNameNS(W, "*"))
+        .filter(n => n.localName === "instrText" || n.localName === "fldChar")
+        .map(n => n.localName === "fldChar" ? "\n" : n.textContent);
+    return /^\s*PAGE\b/imu.test(campos.join("")) ||
+        simples.some(n => /^\s*PAGE\b/iu.test(n.getAttributeNS(W, "instr")));
 }
 
 const FAIXAS = ["header", "footer"];
@@ -184,7 +186,8 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
     const padrao = filho(origem, "sectPr");
     if (!filho(corpo, "sectPr")) corpo.appendChild(documento.createElementNS(W, "w:sectPr"));
     const secoes = Array.from(corpo.getElementsByTagNameNS(W, "sectPr"))
-        .filter(s => s.parentNode === corpo || s.parentNode.localName === "pPr");
+        .filter(s => s.parentNode === corpo || (s.parentNode.localName === "pPr" &&
+            s.parentNode.parentNode.localName === "p" && s.parentNode.parentNode.parentNode === corpo));
 
     // Partes compartilhadas por várias seções devem receber cada acréscimo uma única vez.
     const originais = new Map();
@@ -265,7 +268,8 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
                 if (alterados.has(nome)) continue;
                 const doc = originais.get(nome);
                 for (const p of filhos(trecho.documentElement, "p")) {
-                    if (!p.textContent.trim() || filhos(doc.documentElement, "p").some(n => n.textContent === p.textContent)) continue;
+                    if (!p.textContent.trim() || filhos(doc.documentElement, "p").some(n =>
+                        n.textContent === p.textContent && temPagina(n) === temPagina(p))) continue;
                     doc.documentElement.appendChild(doc.importNode(p, true));
                     alterados.add(nome);
                 }
@@ -296,4 +300,4 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
     partes.salvar();
 }
 
-module.exports = { mesclarSecoes };
+module.exports = { mesclarSecoes, abrirPartes, destino };

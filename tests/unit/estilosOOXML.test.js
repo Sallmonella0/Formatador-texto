@@ -78,3 +78,14 @@ test("completo evita colisão com estilo homônimo e não toca em alterações r
     assert.equal(originais.toString(), estilo);
     assert.equal(elementos(doc, "w:ins")[0].toString(), revisao);
 });
+
+test("lista e itálico herdados sobrevivem à mudança de fonte mesmo em cadeia circular", async () => {
+    const { doc, aplicar } = await preparar(
+        '<w:p><w:pPr><w:pStyle w:val="Local"/></w:pPr><w:r><w:t>Item.</w:t></w:r></w:p>',
+        '<w:style w:styleId="Local"><w:basedOn w:val="Pai"/></w:style>' +
+        '<w:style w:styleId="Pai"><w:basedOn w:val="Local"/><w:pPr><w:numPr><w:numId w:val="3"/></w:numPr></w:pPr>' +
+        '<w:rPr><w:i/></w:rPr></w:style>');
+    await aplicar("completo", { corpo: { fonte: "Georgia" } });
+    assert.equal(atributo(doc, "w:rFonts", "w:ascii"), "Georgia");
+    for (const tag of ["w:ind", "w:i"]) assert.equal(elementos(doc, tag).length, 0);
+});

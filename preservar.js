@@ -2,7 +2,7 @@ const JSZip = require("jszip");
 const { W, R, lerXml, gravarXml } = require("./xml");
 const { CATEGORIAS } = require("./formatDocx");
 const { aplicarEstilos, ambiguidades } = require("./estilosOOXML");
-const { mesclarSecoes } = require("./faixas");
+const { mesclarSecoes, abrirPartes, destino } = require("./faixas");
 const { validarIntegridade } = require("./integridade");
 const { ErroPacote } = require("./pacote");
 
@@ -31,7 +31,8 @@ async function abrir(pacote) {
     if (nos("headerReference").length || nos("footerReference").length) {
         avisos.push("Cabeçalhos, rodapés e campos PAGE existentes têm prioridade. Confira a posição e a visibilidade da numeração.");
     }
-    if (["fldChar", "fldSimple", "hyperlink", "ins", "del", "sdt", "drawing", "tbl"].some(tag => nos(tag).length)) {
+    if (nos("tbl").length) avisos.push("Tabelas mantêm a formatação original das células para evitar sobreposição do texto.");
+    if (["fldChar", "fldSimple", "hyperlink", "ins", "del", "sdt", "drawing"].some(tag => nos(tag).length)) {
         avisos.push("Elementos especiais mantêm sua estrutura. Campos, vínculos, revisões e áreas protegidas podem conservar a formatação original.");
     }
     const todas = ambiguidades(documento);
@@ -44,7 +45,7 @@ function opcoesModelo(opcoes) {
     const { config } = opcoes;
     const pagina = { ...config.pagina };
     for (const faixa of ["cabecalho", "rodape"]) {
-        if (!pagina[faixa]?.ativo) pagina[faixa] = { ativo: false };
+        if (!pagina[faixa]?.ativo) pagina[faixa] = { ...pagina[faixa], ativo: false };
     }
     if (!Object.keys(pagina.numeracao || {}).length) pagina.numeracao = { ativa: false };
     return { ...opcoes, config: { capa: false, folhaRosto: false, ...config, pagina } };
@@ -57,14 +58,25 @@ async function editar({ zip, documento }, opcoes, gerar) {
     const modelo = await JSZip.loadAsync(await gerar(amostras, opcoes.style, opcoesModelo(opcoes)));
     const docModelo = await lerXml(modelo, PRINCIPAL);
     const estilosModelo = await lerXml(modelo, ESTILOS);
-    const estilos = await lerXml(zip, ESTILOS);
-    const antes = estilos.toString();
+    const partes = await abrirPartes(zip);
+    const rel = [...partes.ids.values()].find(no => no.getAttribute("Type") === R + "/styles");
+    const caminho = rel && destino(rel, "styles");
+    const estilos = rel ? await lerXml(zip, caminho) :
+        documento.implementation.createDocument(W, "w:styles", null);
     preparar(documento);
     preparar(estilos);
+    const antes = estilos.toString();
+    const original = documento.toString();
     aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes);
-    if (estilos.toString() !== antes) gravarXml(zip, ESTILOS, estilos);
+    if (estilos.toString() !== antes) {
+        if (rel) gravarXml(zip, caminho, estilos);
+        else {
+            partes.registrar("styles", estilos);
+            partes.salvar();
+        }
+    }
     await mesclarSecoes(zip, documento, modelo, docModelo, opcoes);
-    gravarXml(zip, PRINCIPAL, documento);
+    if (documento.toString() !== original) gravarXml(zip, PRINCIPAL, documento);
     await validarIntegridade(zip);
     return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }

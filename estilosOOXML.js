@@ -78,7 +78,7 @@ const CONFLITOS = {
 
 // No conservador, a presença da chave (inclusive false ou zero) determina a
 // intenção. Para recuos e espaçamento isso vale para cada atributo separado.
-function mesclar(no, referencia, { ajustes, lista, herda }) {
+function mesclar(no, referencia, { ajustes, lista, herda, enfases }) {
     let destino = filho(no, referencia.localName);
     for (const item of filhos(referencia)) {
         const nome = item.localName;
@@ -87,6 +87,7 @@ function mesclar(no, referencia, { ajustes, lista, herda }) {
         if (ajustes && typeof regra !== "object" && !Object.hasOwn(ajustes, regra)) continue;
         const antigo = filho(destino, nome);
         if (!antigo && herda) continue;
+        if (enfases.has(nome) && ["false", "0", "none"].includes(valor(item))) continue;
         if (antigo && (ENFASE.has(nome) || nome === "pageBreakBefore")) continue;
         if ((nome === "strike" && filho(destino, "dstrike")) ||
             (nome === "caps" && filho(destino, "smallCaps")) ||
@@ -115,15 +116,16 @@ function* paragrafos(documento) {
             if (filhos(p).some(n => n.localName === "bookmarkEnd" && n.getAttributeNS(W, "id") === inicio)) inicio = undefined;
             continue;
         }
-        const tabela = p.parentNode.localName === "tc";
-        if (!tabela && p.parentNode.localName !== "body") continue;
+        // A geometria da página não representa o espaço disponível na célula.
+        // Restringir o perfil ao corpo evita sobrepor texto em tabelas estreitas.
+        if (p.parentNode.namespaceURI !== W || p.parentNode.localName !== "body") continue;
         const texto = conteudo(p);
         if (!texto.trim()) continue;
         const pPr = filho(p, "pPr");
         const styleId = valor(filho(pPr, "pStyle"));
-        const ambigua = !styleId && !filho(pPr, "outlineLvl") && !filho(pPr, "numPr") && !tabela &&
+        const ambigua = !styleId && !filho(pPr, "outlineLvl") && !filho(pPr, "numPr") &&
             /\p{Lu}/u.test(texto) && texto === texto.toUpperCase();
-        yield { p, id, texto, pPr, styleId, tabela, ambigua };
+        yield { p, id, texto, pPr, styleId, ambigua };
     }
 }
 
@@ -131,7 +133,7 @@ function ambiguidades(documento) {
     const linhas = [];
     for (const { id, texto, ambigua } of paragrafos(documento)) {
         if (ambigua) linhas.push({ id, texto: texto.slice(0, 160) });
-        if (linhas.length === 100) break;
+        if (linhas.length === 101) break;
     }
     return linhas;
 }
@@ -156,6 +158,18 @@ function vincular(p, id, originais, modelos, estilos) {
     }
 }
 
+function cadeiaDeEstilos(id, estilos) {
+    const visitados = new Set();
+    const cadeia = [];
+    while (id && estilos.has(id) && !visitados.has(id)) {
+        visitados.add(id);
+        const estilo = estilos.get(id);
+        cadeia.push(estilo);
+        id = valor(filho(estilo, "basedOn"));
+    }
+    return cadeia;
+}
+
 function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes) {
     const legado = opcoes.config === undefined;
     const originais = indiceEstilos(estilos);
@@ -164,18 +178,23 @@ function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes) {
     const amostras = new Map(Array.from(docModelo.getElementsByTagNameNS(W, "p"))
         .map(p => [p.textContent, p]));
     const categorias = Object.entries(CATEGORIAS);
-    for (const { p, id, texto, pPr, styleId, tabela, ambigua } of paragrafos(documento)) {
+    for (const { p, id, texto, pPr, styleId, ambigua } of paragrafos(documento)) {
         const decisao = ambigua && opcoes.revisao?.[id];
         if (decisao === "original") continue;
         const original = originais.get(styleId);
-        const propriedadesEstilo = filho(original, "pPr");
-        const lista = Boolean(filho(pPr, "numPr") || filho(propriedadesEstilo, "numPr"));
-        const nivel = valor(filho(pPr, "outlineLvl") || filho(propriedadesEstilo, "outlineLvl"));
+        const cadeia = cadeiaDeEstilos(styleId, originais);
+        const enfases = new Set(cadeia.flatMap(estilo => {
+            const rPr = filho(estilo, "rPr");
+            return rPr ? filhos(rPr).map(n => n.localName).filter(n => ENFASE.has(n)) : [];
+        }));
+        const herdada = nome => filho(pPr, nome) || cadeia.map(e => filho(filho(e, "pPr"), nome)).find(Boolean);
+        const lista = Boolean(herdada("numPr"));
+        const nivel = valor(herdada("outlineLvl"));
         const semantica = classificarEstilo(styleId, nomeEstilo(original)) ||
             categorias.find(([, c]) => c.nivel === Number(nivel))?.[0];
-        if (!decisao && opcoes.modo === "academico" && (!semantica || lista || tabela)) continue;
+        if (!decisao && opcoes.modo === "academico" && (!semantica || lista)) continue;
         const tipo = categorias.find(([, c]) => c.campo === decisao)?.[0] || semantica ||
-            (ambigua ? "PARAGRAFO_NORMAL" : classificarParagrafo(texto, { numbering: lista || tabela }));
+            (ambigua ? "PARAGRAFO_NORMAL" : classificarParagrafo(texto, { numbering: lista }));
         const categoria = CATEGORIAS[tipo];
         const ajustes = !decisao && opcoes.modo === "conservador"
             ? opcoes.config?.estilos?.[categoria.campo] || {} : undefined;
@@ -184,9 +203,9 @@ function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes) {
         const modeloP = filho(modelo, "pPr");
         const modeloR = filho(legado ? filho(modelo, "r") : modelo, "rPr");
         const alvo = legado ? valor(filho(modeloP, "pStyle")) : categoria.id;
-        if (!ajustes && !styleId && !lista && !tabela) vincular(p, alvo, originais, modelos, estilos);
+        if (!ajustes && !styleId && !lista) vincular(p, alvo, originais, modelos, estilos);
         const herda = !legado && !existentes.has(alvo) && valor(filho(filho(p, "pPr"), "pStyle")) === alvo;
-        const politica = { ajustes, lista, herda };
+        const politica = { ajustes, lista, herda, enfases };
         mesclar(p, modeloP, politica);
         for (const r of filhos(p).filter(n => n.localName === "r" && filho(n, "t"))) {
             if (!filho(filho(r, "rPr"), "rStyle")) mesclar(r, modeloR, politica);
