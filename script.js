@@ -11,7 +11,7 @@ const back = query("#back");
 const statusLine = query("#status");
 const errorLine = query("#error");
 const { criarRepositorio, LIMITE_BYTES_PERFIL } = globalThis.FormarePerfis;
-const { dadosDocumento, resolverConfiguracao } = globalThis.FormareConfig;
+const { dadosDocumento, PREDEFINICOES, categorias, camposEstilo } = globalThis.FormareConfig;
 const editor = globalThis.FormareEditor;
 const repository = criarRepositorio();
 const icons = { abnt: "cap", apa: "book", tecnico: "document", profissional: "document", escolar: "cap", custom: "sliders" };
@@ -19,6 +19,10 @@ let current = 0;
 let reached = 0;
 let selected = repository.obter(repository.padrao);
 let temporaryConfig;
+let explicitFields = new Set();
+const mode = () => query("#modes :checked").value;
+const modeName = () => query("#modes :checked + span strong").textContent;
+let review = {};
 let file = null;
 let busy = false;
 let limit;
@@ -130,12 +134,23 @@ function renderSummary() {
     const description = details(config);
     query("#summary").textContent = current ? "Perfil selecionado" : "Formato de entrada";
     query("#choice").textContent = current ? selected.nome : query("#limit").textContent;
-    query("#settings").textContent = current ? description : "";
+    query("#settings").textContent = current >= 2 ? modeName() : current ? description : "";
     query("#config-description").textContent = selected.nome + " · " + description +
         (temporaryConfig ? " · Ajustes desta sessão" : "");
     updateDataVisibility();
     if (current === 3) {
-        query("#profile-info").textContent = selected.nome + " · " + description;
+        const { estilos, pagina } = exportConfig();
+        const body = mode() === "conservador" ? estilos?.corpo ?? {} : config.estilos.corpo;
+        const values = Object.entries(body).filter(([field]) => mode() === "conservador" ||
+            ["fonte", "tamanho", "entrelinhas", "alinhamento", "recuoEsquerdo", "recuoDireito", "primeiraLinha"].includes(field)).map(([field, value]) =>
+            camposEstilo[field][0] + " " + (typeof value === "boolean" ? value ? "sim" : "não" : value.toLocaleString("pt-BR")));
+        query("#profile-info").textContent = selected.nome;
+        query("#mode-info").textContent = modeName();
+        query("#body-info").textContent = values.join(" · ") || "Manter o original";
+        const numbers = mode() === "conservador" && !pagina?.numeracao ? null : config.pagina.numeracao;
+        query("#number-info").textContent = numbers?.ativa
+            ? "Início em " + numbers.inicio + " · Primeira página " + (numbers.primeiraPagina ? "visível" : "oculta")
+            : "Manter a numeração original, se houver";
         for (const [id, alvo] of [["titulo", "title"], ["autores", "author"], ["instituicao", "institution"]]) {
             query("#" + alvo + "-info").textContent = (config.capa || config.folhaRosto) && dataInput(id).value || "Em branco";
         }
@@ -143,6 +158,9 @@ function renderSummary() {
 }
 
 function controls() {
+    query("#decisions").inert = busy;
+    if (current === 2) next.setAttribute("aria-describedby", "review-notice");
+    else next.removeAttribute("aria-describedby");
     next.disabled = busy || (!file && current !== 1);
     back.disabled = picker.disabled = query("#replace").disabled = query("#remove").disabled = busy;
     buttons.forEach((button, index) => {
@@ -157,6 +175,7 @@ function controls() {
 
 function show(index, focus = true) {
     if (busy || (index === 3 && !file)) return;
+    if (index === 3 && current === 3) return;
     if (index === 3 && editor.alterado()) {
         return fail("Aplique, salve ou cancele as alterações do perfil antes de exportar.");
     }
@@ -176,6 +195,7 @@ function show(index, focus = true) {
     renderSummary();
     controls();
     if (focus) query("h1").focus();
+    if (index === 3) requestDocument(true);
 }
 
 function selectFile(files) {
@@ -185,8 +205,11 @@ function selectFile(files) {
     if (files.length !== 1 || !/\.docx$/i.test(candidate.name)) return fail("Selecione um único arquivo .docx.");
     if (!candidate.size) return fail("O arquivo está vazio. Selecione um DOCX com texto.");
     if (candidate.size > limit) return fail("Escolha um arquivo de até " + size(limit) + ".");
+    review = {};
+    clearInspection();
+    reached = Math.min(2, reached);
     file = candidate;
-    show(current, false);
+    show(current === 3 ? 2 : current, false);
     query("#replace").focus();
     statusLine.textContent = "Arquivo selecionado. " + file.name;
     statusLine.classList.add("sr-only");
@@ -200,6 +223,8 @@ query("#replace").onclick = query("#attach-to-profile").onclick = () => picker.c
 query("#browse-profiles").onclick = () => show(1);
 query("#remove").onclick = () => {
     file = null;
+    review = {};
+    clearInspection();
     reached = 0;
     show(0, false);
     picker.focus();
@@ -251,6 +276,7 @@ function profileActions() {
 function choose(profile, config, focar = false) {
     if (!editor.confirmarDescarte()) return false;
     editor.fechar(false);
+    explicitFields = new Set();
     selected = profile;
     temporaryConfig = config;
     if (focar) {
@@ -444,24 +470,29 @@ query("#edit-profile").onclick = () => {
         return;
     }
     editor.abrir(activeConfig(), selected, {
+        explicitFields,
         informar: inform,
         falhar: fail,
-        aplicar(config) {
+        aplicar(config, fields) {
+            explicitFields = fields;
             temporaryConfig = config;
             editor.fechar();
             renderSummary();
             inform("Configuração aplicada para a próxima exportação.");
         },
-        salvar(config) {
+        salvar(config, fields) {
+            const edits = fields;
             if (selected.original) {
                 askName("Salvar", "", name => {
                     const profile = repository.criar(name, config);
                     editor.fechar();
                     created(profile, "Perfil salvo.", false);
+                    explicitFields = edits;
                     query("#edit-profile").focus();
                 });
             } else {
                 selected = repository.salvar(selected.id, config);
+                explicitFields = edits;
                 temporaryConfig = undefined;
                 editor.fechar();
                 renderCards();
@@ -488,24 +519,84 @@ function exportData() {
 createDataFields();
 renderCards();
 
-async function exportFile() {
+// Conservar a distinção entre um valor escolhido e outro herdado da base.
+// Os perfis da 1.2 guardam valores resolvidos. Ao reabri-los, a diferença
+// perante a predefinição é a informação disponível sobre personalização.
+function exportConfig() {
+    const config = activeConfig();
+    const base = PREDEFINICOES[config.base].configuracao;
+    function adjustments(values, defaults, group) {
+        const result = {};
+        for (const [key, value] of Object.entries(values)) {
+            if (typeof value === "object") {
+                const children = adjustments(value, defaults[key], key);
+                if (Object.keys(children).length) result[key] = children;
+            } else if (value !== defaults[key] || explicitFields.has(group + "." + key)) {
+                result[key] = value;
+            }
+        }
+        return result;
+    }
+    const { versao, base: id, capa, folhaRosto } = config;
+    return { ...adjustments(config, base, "perfil"), versao, base: id, capa, folhaRosto };
+}
+
+function clearInspection() {
+    query("#inspection-result").textContent = "";
+    query("#warnings").replaceChildren();
+    query("#decisions").replaceChildren();
+}
+
+function inspect({ avisos, ambiguidades }) {
+    query("#inspection-result").textContent = (avisos.length ? "Avisos de compatibilidade" : "Nenhum alerta detectado") +
+        (ambiguidades.length ? " · Confira os trechos abaixo e escolha como tratá-los." : " · Nenhum trecho ambíguo detectado.");
+    for (const warning of avisos) {
+        const item = document.createElement("li");
+        item.textContent = warning;
+        query("#warnings").append(item);
+    }
+    const previous = review;
+    review = {};
+    for (const { id, texto } of ambiguidades) {
+        const label = document.createElement("label");
+        const text = document.createElement("bdi");
+        text.textContent = "§ " + (id + 1) + " · " + texto;
+        const choice = document.createElement("select");
+        choice.add(new Option("Manter estilo original", "original"));
+        for (const field of ["corpo", "nivel1", "nivel2", "nivel3"]) choice.add(new Option(categorias[field], field));
+        choice.value = review[id] = previous[id] ?? "original";
+        choice.onchange = () => { review[id] = choice.value; };
+        label.append(text, choice);
+        query("#decisions").append(label);
+    }
+}
+
+query("#modes").onchange = renderSummary;
+
+async function requestDocument(analyze) {
     if (busy || !file) return;
     busy = true;
     controls();
     statusLine.classList.remove("sr-only");
     errorLine.textContent = "";
-    statusLine.textContent = "Enviando o documento para formatação local…";
+    if (analyze) clearInspection();
+    statusLine.textContent = analyze ? "Verificando compatibilidade no servidor local…" : "Enviando o documento para formatação local…";
     const data = new FormData();
     data.append("file", file);
     try {
         data.append("options", JSON.stringify({
-            config: resolverConfiguracao(activeConfig()), dados: exportData(),
+            config: exportConfig(), dados: exportData(), modo: mode(), revisao: analyze ? undefined : review,
         }));
-        const response = await fetch("/formatar", { method: "POST", body: data });
+        const response = await fetch(analyze ? "/analisar" : "/formatar", { method: "POST", body: data });
         if (!response.ok) {
             const { error } = await response.json();
             statusLine.textContent = "";
             return fail((error || "Falha ao formatar.") + " Confira o documento e tente novamente.");
+        }
+        if (analyze) {
+            inspect(await response.json());
+            statusLine.textContent = "";
+            return;
         }
         statusLine.textContent = "Recebendo o DOCX formatado…";
         download(await response.blob());
@@ -519,10 +610,14 @@ async function exportFile() {
     } finally {
         busy = false;
         controls();
-        if (!errorLine.textContent) next.focus();
+        if (analyze && errorLine.textContent) {
+            const message = errorLine.textContent;
+            show(2, false);
+            fail(message);
+        } else if (!analyze && !errorLine.textContent) next.focus();
     }
 }
 buttons.forEach((button, index) => { button.onclick = () => show(index); });
 back.onclick = () => show(current - 1);
-next.onclick = () => current === 3 ? exportFile() : show(current + 1);
+next.onclick = () => current === 3 ? requestDocument(false) : show(current + 1);
 show(0, false);

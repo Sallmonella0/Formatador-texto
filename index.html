@@ -72,7 +72,7 @@
         </div>
 
         <div data-page>
-            <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O arquivo só será enviado na exportação. O servidor local processa o documento em memória, sem guardar uma cópia.</p>
+            <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O arquivo será enviado ao servidor local ao revisar e ao baixar. O servidor local processa o documento em memória, sem guardar uma cópia.</p>
             <div class="profile-tools"><button type="button" id="browse-profiles">Gerenciar perfis</button></div>
         </div>
         <div data-page hidden>
@@ -115,6 +115,27 @@
             </template>
         </div>
         <div data-page hidden>
+            <fieldset id="modes">
+                <legend>Modo de formatação</legend>
+                <label>
+                    <input type="radio" name="modo" value="conservador" checked>
+                    <span><strong>Conservador</strong> <small>Recomendado</small>
+                        <span class="purpose">Mantém a formatação original. Aplica só ajustes personalizados e dados preenchidos.</span>
+                    </span>
+                </label>
+                <label>
+                    <input type="radio" name="modo" value="academico">
+                    <span><strong>Acadêmico</strong>
+                        <span class="purpose">Aplica o perfil aos estilos reconhecidos. Respeita listas, tabelas e destaques locais.</span>
+                    </span>
+                </label>
+                <label>
+                    <input type="radio" name="modo" value="completo">
+                    <span><strong>Completo</strong>
+                        <span class="purpose">Usa o perfil em todas as categorias compatíveis. Mantém elementos especiais protegidos.</span>
+                    </span>
+                </label>
+            </fieldset>
             <section class="panel config-intro" aria-labelledby="config-title">
                 <div>
                     <h2 id="config-title">Perfil de formatação</h2>
@@ -185,18 +206,28 @@
                     <button type="button" id="attach-to-profile">Selecionar DOCX para exportar</button>
                 </div>
             </section>
+            <p class="notice" id="review-notice"><svg aria-hidden="true"><use href="#lock"/></svg>Ao clicar em Revisar DOCX, você envia o arquivo ao servidor local para verificar incompatibilidades e revisar trechos ambíguos.</p>
         </div>
         <div data-page hidden class="panel">
             <h2>Resumo da formatação</h2>
             <dl>
+                <dt>Modo</dt><dd id="mode-info"></dd>
                 <dt>Perfil</dt><dd id="profile-info"></dd>
+                <dt>Corpo</dt><dd id="body-info"></dd>
+                <dt>Numeração</dt><dd id="number-info"></dd>
                 <dt>Título</dt><dd id="title-info"></dd>
                 <dt>Autor</dt><dd id="author-info"></dd>
                 <dt>Instituição</dt><dd id="institution-info"></dd>
             </dl>
-            <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>O processamento ocorre em memória no servidor local.</p>
+            <section id="inspection" aria-labelledby="inspection-title">
+                <h2 id="inspection-title">Revisão do documento</h2>
+                <p id="inspection-result" role="status"></p>
+                <ul id="warnings"></ul>
+                <div id="decisions"></div>
+                <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>As decisões valem só para este arquivo. Ao baixar, o DOCX volta ao servidor local para formatação em memória.</p>
+            </section>
         </div>
-        <p id="loss" class="notice"><svg aria-hidden="true"><use href="#warning"/></svg>Guarde o original. A reconstrução pode perder imagens, tabelas, listas, ênfase, estilos e quebras de página.</p>
+        <p id="loss" class="notice"><svg aria-hidden="true"><use href="#warning"/></svg>Guarde o original. Comentários, revisões e propriedades preservadas podem identificar autores.</p>
         <p id="error" role="alert" tabindex="-1"></p>
         <p id="status" role="status"></p>
         <div class="panel actions">
@@ -223,7 +254,7 @@
         <h2 id="guide-title">Ajuda do FORMARE</h2>
         <p>Selecione um DOCX com texto, escolha o perfil com as setas do teclado ou com um clique e preencha os dados da capa. Revise e baixe a nova cópia.</p>
         <p>ABNT e APA são predefinições parciais. Confira as exigências da sua instituição. Duplique uma predefinição para salvar suas próprias configurações.</p>
-        <p>Mantenha uma cópia do original. O documento é reconstruído a partir do texto no servidor local. Imagens, tabelas, estilos e quebras podem se perder.</p>
+        <p>Mantenha uma cópia do original. Escolha o modo em Configurações. Ao revisar, confira os avisos e decida como tratar parágrafos ambíguos. A preservação da estrutura não anonimiza o arquivo.</p>
         <form method="dialog"><button>Fechar</button></form>
     </dialog>
     <dialog id="profile-name-dialog" aria-labelledby="profile-name-title">

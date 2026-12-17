@@ -20,6 +20,7 @@
     let rascunho;
     let referencia;
     let opcoes;
+    let editados;
 
     for (const [id, nome] of Object.entries(categorias)) seletor.add(new Option(nome, id));
 
@@ -49,6 +50,8 @@
             controle.value = objeto[chave];
         }
         controle.addEventListener("input", () => {
+            const grupo = prefixo === "estilo" ? seletor.value : prefixo;
+            editados.add(grupo + "." + chave);
             if (regra === "booleano") objeto[chave] = controle.checked;
             else if (regra === "cor") objeto[chave] = controle.value.slice(1).toUpperCase();
             else if (typeof regra === "number") objeto[chave] = controle.valueAsNumber;
@@ -139,6 +142,7 @@
     }
 
     function abrir(configuracao, perfil, callbacks) {
+        editados = new Set(callbacks.explicitFields);
         rascunho = structuredClone(configuracao);
         referencia = JSON.stringify(rascunho);
         opcoes = callbacks;
@@ -163,13 +167,21 @@
 
     function restaurar(secao) {
         const base = PREDEFINICOES[rascunho.base].configuracao;
-        if (secao === "pagina") rascunho.pagina = structuredClone(base.pagina);
+        if (secao === "pagina") {
+            rascunho.pagina = structuredClone(base.pagina);
+            for (const chave of editados) {
+                if (!Object.hasOwn(categorias, chave.split(".")[0])) editados.delete(chave);
+            }
+        }
         else if (secao === "preliminares") {
             rascunho.capa = base.capa;
             rascunho.folhaRosto = base.folhaRosto;
         } else {
             const chaves = secao === "texto" ? tipografia : paragrafos;
-            for (const chave of chaves) rascunho.estilos[seletor.value][chave] = base.estilos[seletor.value][chave];
+            for (const chave of chaves) {
+                rascunho.estilos[seletor.value][chave] = base.estilos[seletor.value][chave];
+                editados.delete(seletor.value + "." + chave);
+            }
         }
         renderizar();
         opcoes.informar("Seção restaurada aos valores do perfil base.");
@@ -177,7 +189,7 @@
 
     function aplicar(acao) {
         try {
-            opcoes[acao](resolverConfiguracao(rascunho));
+            opcoes[acao](resolverConfiguracao(rascunho), editados);
         } catch (erro) {
             opcoes.falhar(erro.message);
         }
