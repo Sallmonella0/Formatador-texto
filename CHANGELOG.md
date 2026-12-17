@@ -2,6 +2,12 @@
 
 Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). As versões abaixo identificam o manifesto do projeto.
 
+## 1.3.0 — Preservação documental
+
+- Edição seletiva do pacote original nos fluxos legado e versionado. A tabela, a lista automática e a quebra de página da irrigação sobrevivem no mesmo DOCX personalizado. [Matriz](docs/preservacao.md)
+- Modos Conservador, Acadêmico e Completo, análise local antes do download e revisão de linhas ambíguas. [API](docs/api.md)
+- Validação XML e OPC, recusa de pacotes assinados e recursos ativos incompatíveis. Comentários e metadados preservados podem identificar autores. [Privacidade](docs/privacy.md)
+
 ## 1.2.0 — Personalização de documentos e perfis
 
 ### Adicionado

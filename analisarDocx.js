@@ -12,7 +12,7 @@ const ESTILOS_WORD = [
     [/^(footnotetext|endnotetext|nota|(?:textode)?nota(?:derodape|defim))$/u, "NOTA"],
 ];
 
-function classificarParagrafo(texto, { styleId, styleName, numbering } = {}) {
+function classificarEstilo(styleId, styleName) {
     // O Word pode usar um identificador em inglês e um nome localizado.
     for (const nome of [styleId, styleName]) {
         if (!nome) continue;
@@ -24,6 +24,11 @@ function classificarParagrafo(texto, { styleId, styleName, numbering } = {}) {
         if (correspondencia) return correspondencia[1];
     }
 
+}
+
+function classificarParagrafo(texto, { styleId, styleName, numbering } = {}) {
+    const estilo = classificarEstilo(styleId, styleName);
+    if (estilo) return estilo;
     if (numbering) return "PARAGRAFO_NORMAL";
 
     // A normalização serve apenas para identificar o tipo. O texto de saída é o original.
@@ -66,4 +71,4 @@ async function analisarDocx(buffer) {
     return paragrafos;
 }
 
-module.exports = { analisarDocx, classificarParagrafo };
+module.exports = { analisarDocx, classificarParagrafo, classificarEstilo };

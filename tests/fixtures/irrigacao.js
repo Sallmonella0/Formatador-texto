@@ -64,4 +64,4 @@ async function amostraIrrigacao() {
     }));
 }
 
-module.exports = { amostraIrrigacao, textos, titulos, itens, textoComControles };
+module.exports = { amostraIrrigacao, textos, titulos, itens, textoComControles, dados, trechoMisto };

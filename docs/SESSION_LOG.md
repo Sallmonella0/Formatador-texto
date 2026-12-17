@@ -251,6 +251,14 @@ T-010 e T-011 abrangem a configuração versionada, a organização do gerador, 
 
 A reconstrução preserva texto no escopo testado. Tabelas, listas automáticas, ênfase original e quebras de página explícitas continuam casos de preservação estrutural, assim como mídias, equações, links, estilos locais, seções, cabeçalhos, rodapés e notas vinculadas. A amostra tipográfica do editor usa texto fictício. A renderização completa depende do editor de destino. O trabalho desta sessão termina na 1.2.0. [Limitações](limitations.md) · [Roadmap](../ROADMAP.md#13--preservação-documental)
 
+### SESSION-0007 — FORMARE 1.3.0
+
+- **Data e base.** 2026-12-17, branch `feat/formare-v1.3.0`, sobre `4639bd3` da [1.2.0](https://github.com/Sallmonella0/Formatador-texto/pull/7). Checkout inicial limpo. A consulta inicial confirmou o check obrigatório `formatador-docx` e nenhuma outra implementação aberta. [PR e CI da branch](https://github.com/Sallmonella0/Formatador-texto/pulls?q=is%3Apr+head%3Afeat%2Fformare-v1.3.0)
+- **T-012 e KI-003.** O teste inicial em `027875e` demonstrou que a personalização funcionava e a tabela desaparecia. A edição seletiva mantém os 52 blocos e as estruturas no mesmo download. Três modos, análise e revisão foram integrados ao fluxo local, preservando perfis e contratos legados. [ADR-0012](DECISIONS.md#adr-0012--editar-o-pacote-de-entrada-validado)
+- **Revisão.** A inspeção visual motivou excluir células da formatação do corpo. A revisão independente levou a testes de estilos herdados, distâncias, estilos opcionais e PAGE fragmentado. As partes intactas foram comparadas por conteúdo ou SHA-256. [Matriz](preservacao.md)
+- **Validação.** Passaram 124 testes Node e 22 Chromium, instalação, lint, cobertura, CSS e inicialização HTTP. A abertura no LibreOfficeDev confirmou a preservação nas duas amostras com as ressalvas do [experimento](experimento.md). A suíte completa registrou 44 falhas de inicialização por ausência de Firefox e WebKit, com instalação bloqueada por HTTP 403. [Resultados](testing.md#validação-da-130)
+- **Pendências.** Validar no Word e nos dois navegadores indisponíveis. Conferir fontes e tabelas estreitas no editor de destino. A integração e o SHA remoto são registrados no PR. Nenhuma funcionalidade da 1.4 foi iniciada.
+
 ## Importação de sessões anteriores
 
 1. Use relatórios disponibilizados pelo responsável e verifique commits, PRs, issues e execuções citados. Registre a origem e indique evidências ausentes ou resultados apenas relatados.

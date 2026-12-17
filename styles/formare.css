@@ -230,3 +230,21 @@ dialog form { margin-top: 20px; text-align: right }
 @media (max-width: 360px) {
     .editor-fields { grid-template-columns: minmax(0, 1fr) }
 }
+
+#modes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; min-width: 0; margin-top: var(--space) }
+#modes legend { font: 700 1.25rem/1.2 Geist, Arial, sans-serif; letter-spacing: -.02em; margin-bottom: 12px }
+#modes label { cursor: pointer; display: flex; align-items: flex-start; gap: 12px; border-radius: 10px; padding: 16px; border: 1px solid var(--strong-border); background: var(--panel) }
+#modes input { accent-color: var(--brand); flex: none; width: 18px; height: 18px; margin-top: 3px }
+#modes label:hover { background: var(--hover) }
+#modes label:has(:checked) { border-color: var(--accent); background: var(--selected) }
+#modes label:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 4px }
+#modes small { color: var(--link); margin-left: 4px; font-weight: 600 }
+#modes .purpose { margin-bottom: 0 }
+#inspection { margin-top: var(--space); padding-top: var(--space); border-top: 1px solid var(--strong-border) }
+#warnings:not(:empty) { list-style: disc; margin: 12px 0 0 20px; font-size: .9375rem }
+#warnings li::marker { color: var(--link) }
+#decisions label { margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr) 16rem; align-items: center; gap: 12px; background: var(--raised); border-radius: 8px; padding: 12px 16px }
+#decisions select { margin: 0; min-width: 0 }
+@container (max-width: 900px) {
+    #modes, #decisions label { grid-template-columns: minmax(0, 1fr) }
+}

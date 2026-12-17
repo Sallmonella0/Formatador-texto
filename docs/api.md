@@ -54,3 +54,15 @@ O sucesso retorna HTTP 200, `Cache-Control: no-store` e o DOCX como anexo `forma
 | 500 | Falha interna ou de geração |
 | 503 | Já existe uma formatação em andamento |
 | 504 | Prazo de processamento excedido |
+
+## Diagnóstico e modos da 1.3.0
+
+`POST /analisar` recebe o mesmo multipart de `POST /formatar`. O sucesso retorna JSON com `avisos` (textos de compatibilidade) e `ambiguidades` (até 100 objetos com `id` e `texto`, limitado a 160 unidades UTF-16). O índice começa em zero na ordem XML de todos os parágrafos do documento principal. Não há identificador persistente. Envie o mesmo arquivo novamente ao exportar. As rotas compartilham uma vaga, isolamento, orçamentos e `no-store`. A análise não garante que o arquivo gerado caberá nos limites.
+
+Com `config`, as duas rotas aceitam `modo` igual a `conservador`, `academico` ou `completo`. O padrão da API é `completo` para chamadas anteriores. A interface seleciona `conservador`. Nesse modo envie apenas os ajustes explícitos, inclusive zero e falso. Um objeto resolvido inteiro declara todas as suas chaves como escolhas. O campo opcional `revisao` associa até 100 índices ambíguos a `original`, `corpo`, `nivel1`, `nivel2` ou `nivel3`. A exportação rejeita índices fora do diagnóstico com HTTP 400.
+
+```json
+{"modo":"conservador","config":{"versao":1,"estilos":{"corpo":{"fonte":"Georgia"}}},"revisao":{"0":"original","1":"nivel2"}}
+```
+
+Chamadas sem `config` conservam o contrato legado e agora mantêm a estrutura rica. Entradas incompatíveis recebem HTTP 400. Saídas acima do orçamento recebem 413. Uma falha de geração interrompe o envio. [Precedência e evidências](preservacao.md)

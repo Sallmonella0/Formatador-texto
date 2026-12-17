@@ -30,7 +30,7 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.2 — Personalização
 
-- **Estado.** Implementação na branch `feat/formare-v1.2.0`. A situação da CI e da integração consta no PR. [Registro da sessão](docs/SESSION_LOG.md#session-0006--formare-120)
+- **Estado.** Integrado em `4639bd3` pelo [PR #7](https://github.com/Sallmonella0/Formatador-texto/pull/7). A situação da CI e da integração consta no PR. [Registro da sessão](docs/SESSION_LOG.md#session-0006--formare-120)
 - **Objetivo.** Personalizar documentos e guardar perfis reutilizáveis, com compatibilidade para clientes legados.
 - **Entregas.** Seis predefinições, estilos de texto independentes, dimensões e elementos de página, capa e folha de rosto opcionais, perfis locais e JSON com versão. [Perfis](docs/perfis.md)
 - **Critérios de conclusão.** Verificar efeitos no OOXML, os limites e as chamadas antigas, o fluxo do navegador, a equivalência semântica das exportações e o check obrigatório `formatador-docx`. [Testes](docs/testing.md) · [API](docs/api.md) · [Equivalência](docs/DECISIONS.md#adr-0011--comparar-o-conteúdo-do-pacote-docx-entre-exportações)
@@ -38,12 +38,12 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.3 — Preservação documental
 
-- **Estado.** Planejado.
+- **Estado.** Implementado na 1.3.0 para os casos da [matriz](docs/preservacao.md).
 - **Objetivo.** Conservar a estrutura do DOCX ao aplicar formatação.
 - **Funcionalidades previstas.** Imagens, tabelas, estilos, listas, cabeçalhos, rodapés e elementos avançados do DOCX.
 - **Dependências.** Limites da 1.0.1, configuração da 1.2 e amostras fictícias de Word e LibreOffice.
 - **Critérios de conclusão.** Validar a preservação dos elementos no escopo, a ordem do texto e os relacionamentos relevantes. Comunicar perdas dos elementos ainda sem suporte e verificar que o processamento não resolve referências externas.
-- **Pendências.** Comparar alteração seletiva de OOXML e reconstrução por um modelo que represente parágrafos, trechos formatados, mídias, tabelas, listas, estilos, seções e relacionamentos. Medir fidelidade e custo com as mesmas amostras e definir a preservação de metadados e referências. [Perda estrutural observada](docs/KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
+- **Pendências.** Validar criação e reabertura no Microsoft Word quando disponível. A [comparação dos três métodos](docs/experimento.md) fundamenta a escolha da edição seletiva. [Perda estrutural observada](docs/KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
 
 ## 1.4 — Normas acadêmicas
 

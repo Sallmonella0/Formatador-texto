@@ -135,7 +135,23 @@ test("anuncia erro de extensão e rejeição real do servidor, depois permite re
     await expect(mensagemErro(page)).toContainText(/\.docx/i);
     await expect(continuar(page)).toBeDisabled();
 
-    await avancarParaExportacao(page, { ...arquivo, buffer: Buffer.from("exemplo corrompido") });
+    await seletorArquivo(page).setInputFiles({ ...arquivo, buffer: Buffer.from("exemplo corrompido") });
+    const analise = page.waitForResponse(endereco + "/analisar");
+    for (let etapa = 0; etapa < 3; etapa++) await continuar(page).click();
+    expect((await analise).status()).toBe(400);
+    await expect(mensagemErro(page)).toBeFocused();
+    await expect(continuar(page)).toBeEnabled();
+    await voltar(page).click();
+    await voltar(page).click();
+    await avancarParaExportacao(page, arquivo);
+    // Mesmo após revisão bem-sucedida o servidor deve rejeitar um envio corrompido.
+    await page.route(endereco + "/formatar", route => {
+        const dados = route.request().postDataBuffer();
+        const posicao = dados.indexOf(arquivo.buffer);
+        expect(posicao).toBeGreaterThan(0);
+        dados.fill(0, posicao, posicao + arquivo.buffer.length);
+        return route.continue({ postData: dados });
+    }, { times: 1 });
     const falha = page.waitForResponse(response => response.url() === endereco + "/formatar");
     await baixar(page).click();
     expect((await falha).status()).toBe(400);
@@ -205,6 +221,7 @@ for (const [nome, fonte, tamanho, temCapa] of [
         await page.keyboard.press("Space");
         await expect(perfil(page, nome)).toBeChecked();
         await continuar(page).click();
+        await page.locator("[value=completo]").check();
         if (temCapa) await preencherCapa(page);
         await continuar(page).click();
 
@@ -359,6 +376,7 @@ test("duplica ABNT, exporta o relatório de campo herdando estilos e guarda apen
     await duplicarPerfil(page, nome);
     await continuar(page).click();
     await preencherCapa(page);
+    await page.locator("[value=completo]").check();
     await ajustarRelatorio(page);
     await expect(page.locator("#sample-text")).toHaveCSS("font-family", "Georgia, serif");
     await page.getByRole("combobox", { name: "Estilo de texto", exact: true }).selectOption("nivel1");
@@ -384,7 +402,10 @@ test("duplica ABNT, exporta o relatório de campo herdando estilos e guarda apen
     expect(atributo(corpoEstilo, "w:spacing", "w:lineRule")).toBe("auto");
     expect(Math.abs(Number(atributo(corpoEstilo, "w:ind", "w:firstLine")) - 709)).toBeLessThanOrEqual(1);
     expect(Math.abs(Number(atributo(secoes[0], "w:pgMar", "w:left")) - 1984)).toBeLessThanOrEqual(1);
-    expect(atributo(estilo("Heading1"), "w:rFonts", "w:ascii")).toBe("Times New Roman");
+    expect(atributo(corpo[0], "w:pStyle", "w:val")).toBe("Heading1");
+    // A fonte do título deve ser efetiva sem alterar o estilo compartilhado.
+    const tituloEfetivo = elementos(corpo[0], "w:rFonts").length ? corpo[0] : estilo("Heading1");
+    expect(atributo(tituloEfetivo, "w:rFonts", "w:ascii")).toBe("Times New Roman");
 
     const armazenamento = await page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
     for (const dado of [arquivo.name, ...Object.values(capaFicticia)]) expect(armazenamento).not.toContain(dado);
@@ -568,4 +589,101 @@ test("gerencia, exporta e importa perfis JSON sem gravar autoria nem substituir 
     await page.getByRole("button", { name: "Excluir perfil", exact: true }).click();
     await expect(perfil(page, "Caderno importado")).toHaveCount(0);
     await expect(perfil(page, "ABNT")).toBeChecked();
+});
+
+test("revisa ambiguidades por teclado e descarta o diagnóstico ao trocar o arquivo", async ({ page, endereco, arquivo }) => {
+    const { documento } = require("../fixtures/documentos");
+    await page.goto(endereco);
+    await seletorArquivo(page).setInputFiles({ ...arquivo, buffer: await documento(["REGISTRO DE CAMPO", "JARDIM  •  7"]) });
+    await continuar(page).click();
+    await continuar(page).click();
+    const padrao = page.locator("[value=conservador]");
+    await expect(padrao).toBeChecked();
+    await padrao.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("[value=academico]")).toBeChecked();
+    for (const width of [320, 390, 768, 1366]) {
+        await page.setViewportSize({ width, height: 768 });
+        await esperarLarguraSemRolagem(page, width);
+    }
+    await continuar(page).click();
+    const decisao = page.getByLabel(/REGISTRO DE CAMPO/u);
+    await expect(decisao).toHaveValue("original");
+    await expect(page.locator("#mode-info")).toHaveText("Acadêmico");
+    await decisao.focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowUp");
+    await expect(decisao).toHaveValue("nivel2");
+    for (const width of [320, 390, 768, 1366]) {
+        await page.setViewportSize({ width, height: 768 });
+        await esperarLarguraSemRolagem(page, width);
+    }
+    const download = page.waitForEvent("download");
+    await baixar(page).click();
+    const { corpo } = await lerDownload(await download);
+    expect(atributo(corpo[0], "w:pStyle", "w:val")).toBe("Heading2");
+    expect(elementos(corpo[1], "w:pStyle")).toHaveLength(0);
+    expect(await page.evaluate(() => JSON.stringify(globalThis.localStorage))).not.toContain("REGISTRO DE CAMPO");
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await expect(page.locator("#decisions")).toBeEmpty();
+    await expect(continuar(page)).toBeEnabled();
+});
+
+for (const [esquerdo, primeira, visivel] of [[0, 1.25, true], [1.25, 1.27, false]]) {
+    test("conservador aplica recuos independentes e primeira página " + (visivel ? "visível" : "oculta"),
+        async ({ page, endereco, arquivo }) => {
+            await page.goto(endereco);
+            await seletorArquivo(page).setInputFiles(arquivo);
+            await continuar(page).click();
+            await continuar(page).click();
+            await ajustarRelatorio(page);
+            await page.locator("#estilo-recuoEsquerdo").fill(String(esquerdo));
+            await page.locator("#estilo-recuoDireito").fill("0");
+            await page.locator("#estilo-primeiraLinha").fill(String(primeira));
+            await page.locator("#estilo-alinhamento").selectOption("justificado");
+            await page.locator("#numeracao-inicio").fill("1");
+            await page.locator("#numeracao-primeiraPagina").setChecked(visivel);
+            await page.locator("#apply-edit").click();
+            await continuar(page).click();
+            await expect(page.locator("#mode-info")).toHaveText("Conservador");
+            await expect(page.locator("#body-info")).toContainText("Georgia");
+            await expect(page.locator("#number-info")).toContainText(visivel ? "visível" : "oculta");
+            const download = page.waitForEvent("download");
+            await baixar(page).click();
+            const { corpo, secoes } = await lerDownload(await download);
+            expect(atributo(corpo[1], "w:rFonts", "w:ascii")).toBe("Georgia");
+            expect(atributo(corpo[1], "w:sz", "w:val")).toBe("22");
+            expect(atributo(corpo[1], "w:jc", "w:val")).toBe("both");
+            expect(atributo(corpo[1], "w:ind", "w:left")).toBe(String(Math.round(esquerdo * 1440 / 2.54)));
+            expect(atributo(corpo[1], "w:ind", "w:firstLine")).toBe(String(Math.round(primeira * 1440 / 2.54)));
+            expect(atributo(secoes[0], "w:pgNumType", "w:start")).toBe("1");
+            expect(elementos(secoes[0], "w:titlePg")).toHaveLength(visivel ? 0 : 1);
+        });
+}
+
+test("reabre perfil JSON da 1.2 e aplica só as diferenças no conservador", async ({ page, endereco, arquivo }) => {
+    const { resolverConfiguracao } = require("../../public/configuracao");
+    const nome = "Perfil de inventário";
+    const configuracao = resolverConfiguracao({ versao: 1, base: "abnt", estilos: { corpo: { fonte: "Verdana" } } });
+    await page.goto(endereco);
+    await page.locator("#browse-profiles").click();
+    await page.locator("#import-picker").setInputFiles({
+        name: "inventario.json", mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ esquema: "formare-perfil", versao: 1, nome, configuracao })),
+    });
+    await expect(perfil(page, nome)).toBeChecked();
+    await page.reload();
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await perfil(page, nome).focus();
+    await page.keyboard.press("Space");
+    await continuar(page).click();
+    await continuar(page).click();
+    await expect(page.locator("#body-info")).toHaveText("Fonte Verdana");
+    const download = page.waitForEvent("download");
+    await baixar(page).click();
+    const { corpo } = await lerDownload(await download);
+    expect(atributo(corpo[1], "w:rFonts", "w:ascii")).toBe("Verdana");
+    expect(elementos(corpo[1], "w:sz")).toHaveLength(0);
+    expect(elementos(corpo[1], "w:ind")).toHaveLength(0);
 });

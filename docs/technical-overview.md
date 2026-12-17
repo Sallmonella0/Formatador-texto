@@ -1,6 +1,6 @@
 # Visão técnica
 
-O FORMARE reúne uma interface HTML, CSS e JavaScript e um serviço local Express em Node.js 24. Ele aplica regras de um perfil a parágrafos de um DOCX e gera um novo arquivo com a biblioteca `docx`. A execução foi projetada para uma pessoa em um computador local.
+O FORMARE reúne uma interface HTML, CSS e JavaScript e um serviço local Express em Node.js 24. Ele aplica regras de um perfil a parágrafos de um DOCX e edita o pacote original usando a biblioteca `docx` para obter as propriedades de referência. A execução foi projetada para uma pessoa em um computador local.
 
 | Tema | Referência |
 | --- | --- |

@@ -18,13 +18,14 @@ function rotaFormatar(limites, processar) {
             }));
             if (controle.signal.aborted) return;
             if (pedido.error) return erro(req, res, pedido.status, pedido.error);
-            const resposta = await processar({ ...pedido, limites }, controle.signal);
+            const resposta = await processar({ ...pedido, limites, analisar: req.path.toLowerCase().replace(/\/$/u, "") === "/analisar" }, controle.signal);
             if (controle.signal.aborted) return;
             if (resposta.error) return erro(req, res, resposta.status, resposta.error);
 
             const prazo = setTimeout(() => res.destroy(), limites.downloadMs);
             try {
-                res.attachment("formatado.docx").send(resposta.resultado);
+                if (resposta.diagnostico) res.json(resposta.diagnostico);
+                else res.attachment("formatado.docx").send(resposta.resultado);
                 await finished(res, { cleanup: true });
             } finally {
                 clearTimeout(prazo);
