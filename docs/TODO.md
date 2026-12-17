@@ -15,19 +15,18 @@ Prioridades **P0** crítica, **P1** alta, **P2** média e **P3** baixa. **Requis
 | T-005 | Adotar identidade FORMARE grafite e vermelha e documentar o uso. Requisito. | P1 | 1.1 | T-004, T-007, T-008 | Marca, guia e aviso de reconstrução verificados na interface. [README](../README.md) · [Marca](brand-guidelines.md) |
 | T-006 | Corrigir upload, responsividade e acessibilidade. Requisito. | P1 | 1.1 | T-007, T-008 | Seleção, foco, arraste, trava de envio e largura mínima verificados no Chromium. [Testes](testing.md) |
 | T-009 | Remover `.next` do rastreamento, validar CSS e testar o fluxo no navegador. Requisito. | P2 | 1.1 | T-005, T-006 para os cenários de navegador | Artefatos retirados, Node.js 24 declarado e workflow com CSS e Chromium. [Workflow](../.github/workflows/ci.yml) |
+| T-010 | Tornar opções e perfis configuráveis. Requisito. | P1 | 1.2 | T-005, T-006 | Fluxo implementado com validação de configuração, opções por estilo, compatibilidade HTTP e perfis locais. Integrada pelo PR #7. [Perfis](perfis.md) · [API](api.md) |
+| T-011 | Definir determinismo, capa e paginação. Requisito. | P1 | 1.2 | T-010 | Equivalência de OOXML e políticas de elementos iniciais, cabeçalho e numeração cobertas por testes. Integrada pelo PR #7. [KI-004](KNOWN_ISSUES.md#ki-004--capa-vazia-e-perfis-parciais) · [KI-005](KNOWN_ISSUES.md#ki-005--docx-varia-entre-execuções) |
+| T-012 | Preservar estruturas DOCX. Requisito. | P1 | 1.3 | T-007, T-008, T-010 | Edição seletiva implementada e validada na [matriz](preservacao.md) com [comparação e inspeção no Writer](experimento.md). |
 
 ## Em andamento
 
-| ID | Trabalho e origem | Prioridade | Versão | Dependências | Estado desta entrega |
-| --- | --- | --- | --- | --- | --- |
-| T-010 | Tornar opções e perfis configuráveis. Requisito. | P1 | 1.2 | T-005, T-006 | Fluxo implementado com validação de configuração, opções por estilo, compatibilidade HTTP e perfis locais. A integração é acompanhada no PR. [Perfis](perfis.md) · [API](api.md) |
-| T-011 | Definir determinismo, capa e paginação. Requisito. | P1 | 1.2 | T-010 | Equivalência de OOXML e políticas de elementos iniciais, cabeçalho e numeração cobertas por testes. A integração é acompanhada no PR. [KI-004](KNOWN_ISSUES.md#ki-004--capa-vazia-e-perfis-parciais) · [KI-005](KNOWN_ISSUES.md#ki-005--docx-varia-entre-execuções) |
+A validação em Microsoft Word permanece pendente de ambiente compatível. [KI-003](KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
 
 ## Pendentes
 
 | ID | Trabalho e origem | Prioridade | Versão | Dependências | Critério de conclusão e referências |
 | --- | --- | --- | --- | --- | --- |
-| T-012 | Preservar estruturas DOCX. Requisito. | P1 | 1.3 | T-007, T-008, T-010 | Comparar alteração seletiva do OOXML com modelo estrutural e validar imagens, tabelas, estilos, listas, cabeçalhos, rodapés e relacionamentos com fixtures independentes. [KI-003](KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx) |
 | T-013 | Implementar regras acadêmicas avançadas. Requisito. | P2 | 1.4 | T-010, T-012, normas e manuais confirmados | Perfis com referências, testes por regra e relatório de inconsistências. [Roadmap](../ROADMAP.md#14--normas-acadêmicas) |
 | T-014 | Validar prévia, comparação e PDF locais. Requisito. | P2 | 1.5 | T-012, T-013 | Provar consistência entre prévia e PDF usando configuração compartilhada e renderizador comum para paginação fiel. Validar fontes, geometria de página e limites por trabalho. [KI-010](KNOWN_ISSUES.md#ki-010--substituição-de-fontes-na-conversão) |
 | T-015 | Avaliar publicação online. Requisito de avaliação. | P3 | 2.0 | T-014, modelo de execução e requisitos de privacidade | Registrar uma decisão de viabilidade e condições de infraestrutura. [Roadmap](../ROADMAP.md#20--planejamento-futuro) |

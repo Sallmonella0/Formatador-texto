@@ -6,11 +6,11 @@ FORMARE é um formatador local de documentos DOCX no repositório `Sallmonella0/
 
 | Campo | Estado verificado |
 | --- | --- |
-| Versão declarada nesta entrega | `1.2.0`. [Manifesto](../package.json) |
-| Base inicial em `main` | A 1.1.0 estava em `ba1c7a2`, sobre a estabilização da 1.0.1 em `aa23486`. O PR da 1.2.0 registra a integração. [PR #6](https://github.com/Sallmonella0/Formatador-texto/pull/6) · [PR #5](https://github.com/Sallmonella0/Formatador-texto/pull/5) · [Sessão da 1.2.0](SESSION_LOG.md#session-0006--formare-120) |
+| Versão declarada nesta entrega | `1.3.0`. [Manifesto](../package.json) |
+| Base inicial em `main` | A 1.3.0 partiu de `4639bd3` do [PR #7](https://github.com/Sallmonella0/Formatador-texto/pull/7). A 1.1.0 estava em `ba1c7a2`, sobre a estabilização da 1.0.1 em `aa23486`. O PR da 1.2.0 registra a integração. [PR #6](https://github.com/Sallmonella0/Formatador-texto/pull/6) · [PR #5](https://github.com/Sallmonella0/Formatador-texto/pull/5) · [Sessão da 1.2.0](SESSION_LOG.md#session-0006--formare-120) |
 | Memória técnica | Integrada no [PR #3](https://github.com/Sallmonella0/Formatador-texto/pull/3). A revisão de lacunas e a inclusão da v1.0.1 estão registradas na [SESSION-0003](SESSION_LOG.md#session-0003--complementação-da-memória-técnica). |
 | Desenvolvimento de produto | O fluxo de quatro etapas abriga o editor de personalização e seis predefinições. [Guia e capturas](../README.md) · [Perfis](perfis.md) |
-| Versões planejadas | Evolução da `1.3` à `1.5` e publicação online em avaliação para a `2.0`. [Roadmap](../ROADMAP.md) |
+| Versões planejadas | Evolução da `1.4` à `1.5` e publicação online em avaliação para a `2.0`. [Roadmap](../ROADMAP.md) |
 | CI conhecida na base | `CI Formatador` ativo, com o job obrigatório `formatador-docx`. O job no Ubuntu usa Node.js 24 e executa instalação limpa, lint, testes, paridade de CSS, verificação HTTP e Chromium. [Workflow](../.github/workflows/ci.yml) · [Ruleset](https://github.com/Sallmonella0/Formatador-texto/rules/29701486) |
 
 ## Arquitetura e fluxo
@@ -18,12 +18,12 @@ FORMARE é um formatador local de documentos DOCX no repositório `Sallmonella0/
 | Caminho | Responsabilidade |
 | --- | --- |
 | [`index.html`](../index.html), [`script.js`](../script.js), [`public/`](../public/) | Fluxo de Documento, Formatação, Configurações e Exportação em HTML e JavaScript sem framework. Preferências visuais e perfis no navegador. CSS compilado a partir de `styles/formare.css`. [Armazenamento de perfis](../public/perfis-locais.js) |
-| [`server.js`](../server.js), [`http/opcoes.js`](../http/opcoes.js) | O Express serve a interface e a rota `POST /formatar`. Busboy lê o multipart em memória. A rota mantém uma vaga por pedido e a camada HTTP valida as opções antes do processo descartável. [Upload](../upload.js) · [Rota](../http/formatar.js) · [Isolamento](../isolamento.js) |
+| [`server.js`](../server.js), [`http/opcoes.js`](../http/opcoes.js) | O Express serve a interface e as rotas `POST /analisar` e `POST /formatar`. Busboy lê o multipart em memória. A rota mantém uma vaga por pedido e a camada HTTP valida as opções antes do processo descartável. [Upload](../upload.js) · [Rota](../http/formatar.js) · [Isolamento](../isolamento.js) |
 | [`public/configuracao.js`](../public/configuracao.js), [`unidades.js`](../unidades.js) | Esquema versionado e seis predefinições compartilhados pelo navegador e pelo servidor. Conversão para unidades de OOXML no gerador. |
-| [`analisarDocx.js`](../analisarDocx.js), [`formatDocx.js`](../formatDocx.js), [`secoesDocx.js`](../secoesDocx.js) | O Mammoth extrai e classifica parágrafos após a validação do pacote. A biblioteca `docx` gera estilos, elementos iniciais, corpo e paginação. [Coordenação e limite de saída](../trabalho.js) · [Pacote](../pacote.js) |
+| [`analisarDocx.js`](../analisarDocx.js), [`formatDocx.js`](../formatDocx.js), [`secoesDocx.js`](../secoesDocx.js) | O [editor seletivo](../preservar.js) usa classificação local e um modelo auxiliar de propriedades, folhas e paginação. [Arquitetura](architecture.md) [Coordenação e limite de saída](../trabalho.js) · [Pacote](../pacote.js) |
 | [`tests/`](../tests/), [`.github/workflows/`](../.github/workflows/) | Testes unitários e HTTP com `node:test`, fixtures sintéticas, inspeção de OOXML, fluxos Playwright e comparação do CSS gerado na CI. |
 
-O fluxo conserva texto, ordem dos parágrafos, caracteres especiais, tabulações e quebras de linha nos casos cobertos. A saída é reconstruída a partir de texto e pode perder estruturas como tabelas e imagens. Capa e folha de rosto vazias são omitidas no fluxo versionado. Chamadas legadas mantêm a capa histórica. O processamento ocorre na mesma máquina que executa o servidor local. [API](api.md) · [Limitações](KNOWN_ISSUES.md)
+O fluxo conserva texto, ordem dos parágrafos, caracteres especiais, tabulações e quebras de linha nos casos cobertos. A 1.3 edita o OOXML e mantém as tabelas e imagens nas [amostras verificadas](preservacao.md). A revisão envia o arquivo ao servidor local antes da exportação. Metadados preservados podem identificar autores. Capa e folha de rosto vazias são omitidas no fluxo versionado. Chamadas legadas mantêm a capa histórica. O processamento ocorre na mesma máquina que executa o servidor local. [API](api.md) · [Limitações](KNOWN_ISSUES.md)
 
 ## Operação individual
 

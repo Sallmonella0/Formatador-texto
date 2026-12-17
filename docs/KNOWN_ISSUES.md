@@ -32,6 +32,10 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 
 ## KI-003 — Perda de estrutura do DOCX
 
+**Estado na 1.3.0.** Corrigida a perda reproduzida na 1.2.0. As asserções no mesmo download verificam estrutura e personalização. Mantemos em acompanhamento a interoperabilidade com Word e a renderização de extensões proprietárias. A grade estreita da amostra original permanece estreita no Writer. [Matriz](preservacao.md) · [Limitações](limitations.md)
+
+### Registro original de KI-003
+
 - **Tipo, severidade, versão e estado.** Limitação conhecida e confirmada, alta, `1.0.0`, aberta.
 - **Descrição e reprodução.** Formatar um DOCX fictício com tabela, imagem, trecho em itálico, `Heading3` e uma quebra explícita de página. Comparar as partes do OOXML.
 - **Esperado para v1.3.** Preservar os elementos no escopo e comunicar eventuais perdas.
