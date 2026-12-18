@@ -2,6 +2,12 @@
 
 Mudanças verificáveis registradas conforme [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/). As versões abaixo identificam o manifesto do projeto.
 
+## 1.3.1 — Proteção de campos e páginas iniciais
+
+- Sumários e listas automáticas de figuras e tabelas são excluídos da formatação do corpo nos três modos. Seus campos, estilos, vínculos e resultados permanecem no DOCX. [Matriz](docs/preservacao.md)
+- A revisão permite preservar regiões iniciais detectadas e seções físicas. A capa e a folha de rosto existentes ficam protegidas por padrão. Gerar uma folha adicional do mesmo tipo exige confirmação explícita. [Revisão](docs/preservacao.md#revisar-regiões-e-seções)
+- O servidor verifica as escolhas da revisão contra a análise do arquivo reenviado. [API](docs/api.md#diagnóstico-modos-e-revisão)
+
 ## 1.3.0 — Preservação documental
 
 - Edição seletiva do pacote original nos fluxos legado e versionado. A tabela, a lista automática e a quebra de página da irrigação sobrevivem no mesmo DOCX personalizado. [Matriz](docs/preservacao.md)

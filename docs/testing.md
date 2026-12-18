@@ -56,3 +56,51 @@ Em Node.js 24.22.3, a instalação limpa, lint, build, paridade do CSS e inicial
 O comando completo de E2E passou nos 22 cenários do Chromium 156 e registrou 44 falhas ao iniciar os projetos Firefox e WebKit. Os dois executáveis estavam ausentes e o download dos binários recebeu HTTP 403. Os 44 cenários ficaram sem execução das asserções. O CI exige Chromium. O aviso de base Browserslist desatualizada não alterou o CSS.
 
 Para reproduzir a prova do mesmo download execute `node --test tests/integration/irrigacao.test.js`. Para verificar mais estruturas, segunda passagem, revisão e DOCX de outra origem execute `node --test tests/integration/preservacao.test.js tests/integration/revisao.test.js tests/integration/libreoffice.test.js`. A abertura no Writer foi uma verificação independente da suíte Node. [Matriz e capturas](preservacao.md) · [Ensaio comparativo](experimento.md)
+
+## Validação da 1.3.1
+
+A base reproduzida foi `72d3636`, da versão 1.3.0. O ensaio usou Node.js 24, `npm start` e arquivos baixados por `POST /formatar`. O pedido usou cada um dos valores de `modo` com `config: {"versao":1,"base":"abnt","capa":false,"folhaRosto":false}`. Após a reprodução inicial com `revisao: {}`, a comparação foi repetida com a escolha `original` em todos os IDs de ambiguidade devolvidos por cada versão. A 1.3.1 recebeu também seu token de revisão, a escolha `original` em todas as regiões e nenhuma seção física inteira selecionada.
+
+| Modo | Capa e pré-textuais na 1.3.0 → 1.3.1 | Sumário na 1.3.0 → 1.3.1 | Corpo na 1.3.1 |
+| --- | --- | --- | --- |
+| Conservador | 36 → 36 pt. Capa e duas regiões pré-textuais intactas antes e depois. | 17 → 17 `Heading1`. As 16 entradas já eram preservadas. | Sem ajustes explícitos, as 24 partes mantiveram os bytes. |
+| Acadêmico | 36 → 36 pt. As duas regiões pré-textuais passaram de 7/9 e 18/20 para 9/9 e 20/20 parágrafos intactos. | 17 → 17 `Heading1`. As 16 entradas já eram preservadas. | Os 12 títulos numerados reais mantiveram sua hierarquia. |
+| Completo | 12 → 36 pt. Capa de 3/10 para 10/10 parágrafos intactos, incluindo a quebra. As duas regiões pré-textuais ficaram intactas. | 29 → 17 `Heading1`. As 12 promoções indevidas foram eliminadas e os 16 parágrafos de resultado ficaram intactos. | Os 12 títulos numerados reais foram preservados. Um parágrafo comum elegível recebeu `FormareCorpo`, Times New Roman 12 e entrelinhas de 1,5. |
+
+Nos três downloads da 1.3.1, a ordem do texto, instruções e aninhamento de campos, destinos, definições de estilos antigos e orientação retrato–paisagem–retrato foram preservados. Foram verificadas cinco tabelas, seis propriedades de mesclagem, duas imagens com bytes iguais e posições de ancoragem preservadas, um gráfico, uma equação, uma nota, um comentário, revisões, listas, referências, marcadores e faixas. As relações originais ficaram intactas. O Acadêmico alterou apenas `word/document.xml` e o Completo alterou também `word/styles.xml`. A segunda passagem manteve as contagens de parágrafos, títulos, campos e seções.
+
+No LibreOfficeDev 26.8.0.0.alpha0 os arquivos abriram com 18 páginas nesta amostra. O título da capa manteve 36 pt nos três modos da 1.3.1. No Acadêmico e no Completo, a origem visual passou de aproximadamente (74, 191) pt no original para (85, 204) pt pela geometria compartilhada. Em cópias de trabalho, **Atualizar todos os índices** produziu 17 entradas navegáveis distintas, com a mesma sequência e destinos das páginas 2 a 18 no original e nas seis saídas. O Writer inclui o cabeçalho do sumário no recálculo deste caso. Os downloads da 1.3.1 mantêm as 16 entradas de cache. A atualização na 1.3.0 também ficou sem duplicações neste editor. [Limitações](limitations.md)
+
+Na amostra sintética no modo Completo, a base produziu quatro parágrafos `Heading1` onde eram esperados dois. A capa sintética perdeu tamanho, cor, alinhamento e espaçamento no Completo. O teste automatizado compara parágrafos e propriedades nas partes WordprocessingML baixadas. [Fixture](../tests/fixtures/protecao.js) · [Teste HTTP](../tests/integration/protecao.test.js) · [Comparações visuais](preservacao.md#comparações-visuais-da-131)
+
+No Node.js 24.22.3 passaram os 137 testes Node.js, instalação limpa, lint, build, paridade do CSS e as verificações HTTP com `npm start`. O Chromium 156 passou os 24 cenários, incluindo revisão por teclado e larguras móveis de 320 e 390 px. Os 24 cenários de cada projeto Firefox e WebKit pararam antes das asserções por ausência dos executáveis. Os espelhos de instalação retornaram HTTP 403. O Microsoft Word para Windows segue como validação manual.
+
+```sh
+npm ci
+npm run lint
+npm test
+npm run test:coverage
+npm run build
+git diff --exit-code HEAD -- public/styles.css
+npm run test:e2e
+npm start
+```
+
+Em outro terminal, valide o servidor em loopback e a integridade do download com uma amostra fictícia. [Contrato HTTP](api.md)
+
+```sh
+curl --fail-with-body http://127.0.0.1:3001/configuracao
+curl --fail-with-body -F 'file=@examples/01-simples.docx' \
+  -F 'options={"modo":"completo","config":{"versao":1,"base":"abnt","capa":false,"folhaRosto":false}}' \
+  -o formatado.docx http://127.0.0.1:3001/formatar
+unzip -t formatado.docx
+```
+
+### Validação manual no Word para Windows
+
+1. Em Windows com Node.js 24 e Word de desktop, inicie a versão a testar com `npm start` e use o navegador em `http://127.0.0.1:3001`. Abra cópias locais do original e dos três downloads. Use a mesma entrada, predefinição, modos e opções na 1.3.0 e na 1.3.1. Para a comparação principal, deixe a geração de capa e folha de rosto desativada e mantenha as escolhas padrão na revisão.
+2. Em cada cópia ainda sem atualização de campos, compare capa, folha de rosto e elementos pré-textuais. Confira o estilo e as propriedades diretas de título, autoria, tamanho, destaque, alinhamento, espaçamento e quebra. Inspecione as margens na seção física correspondente. No modo Completo, confira um parágrafo de corpo elegível com formatação esperada e a hierarquia dos títulos reais no **Painel de Navegação**.
+3. Pressione **Alt+F9** para conferir as instruções do sumário e, quando existirem, das listas de figuras e tabelas. Volte à exibição dos resultados e siga os vínculos com **Ctrl+clique**, incluindo a primeira e a última entrada e entradas com referências aninhadas. Registre as contagens e os destinos antes de recalcular campos.
+4. Em novas cópias descartáveis do original e de cada saída, selecione o sumário e use **Referências → Atualizar Sumário**, escolhendo a atualização de todo o sumário. Compare sequência, níveis, contagem, duplicações, números de página e destinos com o original atualizado no mesmo Word. Atualize listas automáticas separadamente. Preserve os downloads iniciais para comparar o campo mantido e o campo recalculado.
+5. Verifique as tabelas e células mescladas, as imagens e âncoras, gráfico, equação, nota de rodapé, comentários, revisões, marcadores, lista, referências, cabeçalhos e rodapés. Confira o percurso retrato, paisagem e retorno a retrato. Registre a versão do Word e as fontes disponíveis. Julgue alterações de paginação pela continuidade do conteúdo e pelas propriedades de cada seção.
+6. Reenvie cada download no mesmo modo e confira se títulos, campos, folhas e seções se repetem indevidamente. Faça uma rodada com preservação da seção da capa e outra com adição de capa autorizada. Em caso de troca de arquivo na revisão, confira que as seleções anteriores foram descartadas antes de baixar.

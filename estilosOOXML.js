@@ -1,6 +1,7 @@
 const { classificarParagrafo, classificarEstilo } = require("./analisarDocx");
 const { CATEGORIAS } = require("./formatDocx");
-const { W } = require("./xml");
+const { W, definirAtributo } = require("./xml");
+const { filhos, filho, valor, indiceEstilos, nomeEstilo, conteudo, cadeiaDeEstilos } = require("./estruturaOOXML");
 
 // Ordem das propriedades em CT_PPr e CT_RPr. Inserir sem mover extensões,
 // marcas de revisão, numeração, bordas e propriedades de seção existentes.
@@ -11,18 +12,6 @@ const ORDEM = {
 };
 const ENFASE = new Set(["b", "bCs", "i", "iCs", "strike", "u", "caps", "smallCaps"]);
 
-function filhos(no) {
-    return Array.from(no.childNodes).filter(n => n.namespaceURI === W && n.nodeType === 1);
-}
-
-function filho(no, nome) {
-    return no && filhos(no).find(n => n.localName === nome);
-}
-
-function valor(no) {
-    return no?.getAttributeNS(W, "val");
-}
-
 function inserir(pai, no) {
     const ordem = ORDEM[pai.localName];
     const proximo = ordem ? filhos(pai).find(n => ordem.indexOf(n.localName) > ordem.indexOf(no.localName))
@@ -32,29 +21,6 @@ function inserir(pai, no) {
 
 function propriedades(no, nome) {
     return filho(no, nome) || inserir(no, no.ownerDocument.createElementNS(W, "w:" + nome));
-}
-
-function indiceEstilos(doc) {
-    return new Map(filhos(doc.documentElement).filter(n => n.localName === "style")
-        .map(n => [n.getAttributeNS(W, "styleId"), n]));
-}
-
-function nomeEstilo(estilo) {
-    return valor(filho(estilo, "name"));
-}
-
-function conteudo(p) {
-    const partes = [];
-    function ler(no) {
-        for (const n of filhos(no)) {
-            if (n.localName === "t") partes.push(n.textContent);
-            else if (n.localName === "tab") partes.push("\t");
-            else if (["br", "cr"].includes(n.localName)) partes.push("\n");
-            else if (!["p", "pPr", "rPr", "del", "moveFrom"].includes(n.localName)) ler(n);
-        }
-    }
-    ler(p);
-    return partes.join("");
 }
 
 const AJUSTES = {
@@ -99,23 +65,17 @@ function mesclar(no, referencia, { ajustes, lista, herda, enfases }) {
         const novo = antigo || propriedades(destino, nome);
         for (const a of atributos) {
             for (const conflito of CONFLITOS[nome]?.[a.localName] || []) novo.removeAttributeNS(W, conflito);
-            novo.setAttributeNS(W, a.name, a.value);
+            definirAtributo(novo, W, a.name, a.value);
         }
         if (!item.hasAttributeNS(W, "val") && antigo) novo.removeAttributeNS(W, "val");
     }
 }
 
 // Os índices correspondem à ordem XML inclusive onde a edição é bloqueada.
-function* paragrafos(documento) {
-    let inicio;
+function* paragrafos(documento, campos = new Set(), blocos = new Set()) {
     const todos = Array.from(documento.getElementsByTagNameNS(W, "p"));
     for (const [id, p] of todos.entries()) {
-        const marca = filhos(p).find(n => n.localName === "bookmarkStart" && n.getAttributeNS(W, "name") === "_FormareInicio");
-        if (marca) inicio = marca.getAttributeNS(W, "id");
-        if (inicio !== undefined) {
-            if (filhos(p).some(n => n.localName === "bookmarkEnd" && n.getAttributeNS(W, "id") === inicio)) inicio = undefined;
-            continue;
-        }
+        if (campos.has(p) || blocos.has(p)) continue;
         // A geometria da página não representa o espaço disponível na célula.
         // Restringir o perfil ao corpo evita sobrepor texto em tabelas estreitas.
         if (p.parentNode.namespaceURI !== W || p.parentNode.localName !== "body") continue;
@@ -129,9 +89,9 @@ function* paragrafos(documento) {
     }
 }
 
-function ambiguidades(documento) {
+function ambiguidades(documento, campos, blocos) {
     const linhas = [];
-    for (const { id, texto, ambigua } of paragrafos(documento)) {
+    for (const { id, texto, ambigua } of paragrafos(documento, campos, blocos)) {
         if (ambigua) linhas.push({ id, texto: texto.slice(0, 160) });
         if (linhas.length === 101) break;
     }
@@ -158,19 +118,7 @@ function vincular(p, id, originais, modelos, estilos) {
     }
 }
 
-function cadeiaDeEstilos(id, estilos) {
-    const visitados = new Set();
-    const cadeia = [];
-    while (id && estilos.has(id) && !visitados.has(id)) {
-        visitados.add(id);
-        const estilo = estilos.get(id);
-        cadeia.push(estilo);
-        id = valor(filho(estilo, "basedOn"));
-    }
-    return cadeia;
-}
-
-function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes) {
+function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes, campos, blocos, runsDeCampo) {
     const legado = opcoes.config === undefined;
     const originais = indiceEstilos(estilos);
     const existentes = new Set(originais.keys());
@@ -178,7 +126,7 @@ function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes) {
     const amostras = new Map(Array.from(docModelo.getElementsByTagNameNS(W, "p"))
         .map(p => [p.textContent, p]));
     const categorias = Object.entries(CATEGORIAS);
-    for (const { p, id, texto, pPr, styleId, ambigua } of paragrafos(documento)) {
+    for (const { p, id, texto, pPr, styleId, ambigua } of paragrafos(documento, campos, blocos)) {
         const decisao = ambigua && opcoes.revisao?.[id];
         if (decisao === "original") continue;
         const original = originais.get(styleId);
@@ -208,7 +156,7 @@ function aplicarEstilos(documento, estilos, docModelo, estilosModelo, opcoes) {
         const politica = { ajustes, lista, herda, enfases };
         mesclar(p, modeloP, politica);
         for (const r of filhos(p).filter(n => n.localName === "r" && filho(n, "t"))) {
-            if (!filho(filho(r, "rPr"), "rStyle")) mesclar(r, modeloR, politica);
+            if (!runsDeCampo?.has(r) && !filho(filho(r, "rPr"), "rStyle")) mesclar(r, modeloR, politica);
         }
     }
 }

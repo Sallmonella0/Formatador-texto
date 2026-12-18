@@ -6,9 +6,10 @@ flowchart LR
     H --> U["Multipart e validação"]
     U --> I["Processo descartável"]
     I --> Z["Validação do pacote"]
-    Z --> A["Diagnóstico e classificação"]
+    Z --> P["Mapa de proteção do documento"]
+    P --> A["Diagnóstico e revisão"]
     A --> H
-    A --> G["Edição seletiva e validação da saída"]
+    P --> G["Classificação, edição seletiva e validação da saída"]
     G --> H
     H -->|"DOCX · Cache-Control no-store"| B
 ```

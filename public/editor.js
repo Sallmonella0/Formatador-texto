@@ -97,8 +97,8 @@
             grupo("Numeração", campos(pagina.numeracao, camposNumeracao, "numeracao")),
         );
         porId("editor-preliminares").querySelector(".editor-fields").replaceChildren(
-            campo(rascunho, "capa", ["Incluir capa", "booleano"], "perfil"),
-            campo(rascunho, "folhaRosto", ["Incluir folha de rosto", "booleano"], "perfil"),
+            campo(rascunho, "capa", ["Gerar capa", "booleano"], "perfil"),
+            campo(rascunho, "folhaRosto", ["Gerar folha de rosto", "booleano"], "perfil"),
         );
         atualizar();
     }
@@ -111,8 +111,8 @@
         descricao("editor-paragrafo", nomes[estilo.alinhamento] + " · Entrelinhas " + estilo.entrelinhas.toLocaleString("pt-BR"));
         descricao("editor-pagina", nomes[pagina.formato] + " · " + nomes[pagina.orientacao] +
             (pagina.numeracao.ativa ? " · Numeração ativa" : ""));
-        descricao("editor-preliminares", "Capa " + (capa ? "ativada" : "desativada") +
-            " · Folha de rosto " + (folhaRosto ? "ativada" : "desativada"));
+        descricao("editor-preliminares", "Gerar capa " + (capa ? "sim" : "não") +
+            " · Gerar folha de rosto " + (folhaRosto ? "sim" : "não"));
         porId("pagina-largura").disabled = porId("pagina-altura").disabled = pagina.formato !== "personalizado";
         for (const faixa of ["cabecalho", "rodape"]) {
             porId(faixa + "-alinhamento").disabled = !pagina[faixa].ativo;

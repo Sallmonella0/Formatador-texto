@@ -1,4 +1,4 @@
-# FORMARE 1.3.0
+# FORMARE 1.3.1
 
 O FORMARE aplica formatação a arquivos DOCX e edita uma cópia do pacote original. O processamento usa regras no servidor local e funciona sem internet após a instalação.
 
@@ -9,7 +9,7 @@ O FORMARE aplica formatação a arquivos DOCX e edita uma cópia do pacote origi
 3. Em **Documento**, selecione ou solte um DOCX de até **20 MiB**. [Documentos fictícios](examples/)
 4. Em **Formatação**, escolha uma predefinição ou duplique uma para guardar ajustes em um perfil local.
 5. Em **Configurações**, escolha o modo e abra **Personalizar perfil** para ajustar os estilos, a página, a numeração e os elementos iniciais. Preencha os dados do documento conforme as opções ativadas.
-6. Clique em **Revisar DOCX**. Em **Exportação**, confira os avisos e as classificações antes de baixar a cópia. **Voltar** mantém o arquivo e os dados enquanto a página estiver aberta. [Guia de perfis](docs/perfis.md)
+6. Clique em **Revisar DOCX**. Em **Exportação**, confira os avisos, as regiões iniciais detectadas, as seções físicas e as classificações antes de baixar a cópia. **Voltar** mantém o arquivo e os dados enquanto a página estiver aberta. [Revisão](docs/preservacao.md#revisar-regiões-e-seções)
 
 | Predefinição | Fonte do corpo | Entrelinhas | Margens |
 | --- | --- | --- | --- |

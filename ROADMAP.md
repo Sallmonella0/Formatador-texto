@@ -38,12 +38,16 @@ O planejamento segue as versões abaixo. Os critérios de conclusão orientam ta
 
 ## 1.3 — Preservação documental
 
-- **Estado.** Implementado na 1.3.0 para os casos da [matriz](docs/preservacao.md).
+- **Estado.** A 1.3.0 introduziu a edição seletiva. A 1.3.1 protege os campos automáticos e as páginas iniciais e permite escolher regiões e seções para preservação. [Matriz](docs/preservacao.md)
 - **Objetivo.** Conservar a estrutura do DOCX ao aplicar formatação.
 - **Funcionalidades previstas.** Imagens, tabelas, estilos, listas, cabeçalhos, rodapés e elementos avançados do DOCX.
 - **Dependências.** Limites da 1.0.1, configuração da 1.2 e amostras fictícias de Word e LibreOffice.
 - **Critérios de conclusão.** Validar a preservação dos elementos no escopo, a ordem do texto e os relacionamentos relevantes. Comunicar perdas dos elementos ainda sem suporte e verificar que o processamento não resolve referências externas.
 - **Pendências.** Validar criação e reabertura no Microsoft Word quando disponível. A [comparação dos três métodos](docs/experimento.md) fundamenta a escolha da edição seletiva. [Perda estrutural observada](docs/KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
+
+### 1.3.1 — Sumários e páginas iniciais
+
+T-018 cobre a proteção de campos e de formatação herdada. T-019 cobre a preservação de páginas iniciais, a escolha de seções e o controle da geração de folhas adicionais. Os dois itens mantêm o formato de perfis da 1.2 e os três modos da 1.3. [Tarefas](docs/TODO.md) · [Validação](docs/testing.md#validação-da-131)
 
 ## 1.4 — Normas acadêmicas
 
