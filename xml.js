@@ -29,4 +29,11 @@ function gravarXml(zip, nome, doc) {
     zip.file(nome, new XMLSerializer().serializeToString(doc), { createFolders: false });
 }
 
-module.exports = { lerXml, gravarXml, W, R };
+// xmldom pode manter dois atributos com o mesmo nome expandido ao trocar o prefixo.
+function definirAtributo(no, namespace, nome, valor) {
+    const local = nome.split(":").at(-1);
+    const anterior = no.getAttributeNodeNS(namespace, local);
+    no.setAttributeNS(namespace, anterior?.name || nome, valor);
+}
+
+module.exports = { lerXml, gravarXml, definirAtributo, W, R };

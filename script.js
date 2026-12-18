@@ -22,7 +22,7 @@ let temporaryConfig;
 let explicitFields = new Set();
 const mode = () => query("#modes :checked").value;
 const modeName = () => query("#modes :checked + span strong").textContent;
-let review = {};
+let review;
 let file = null;
 let busy = false;
 let limit;
@@ -158,7 +158,7 @@ function renderSummary() {
 }
 
 function controls() {
-    query("#decisions").inert = busy;
+    query("#review-options").inert = busy;
     if (current === 2) next.setAttribute("aria-describedby", "review-notice");
     else next.removeAttribute("aria-describedby");
     next.disabled = busy || (!file && current !== 1);
@@ -205,7 +205,7 @@ function selectFile(files) {
     if (files.length !== 1 || !/\.docx$/i.test(candidate.name)) return fail("Selecione um único arquivo .docx.");
     if (!candidate.size) return fail("O arquivo está vazio. Selecione um DOCX com texto.");
     if (candidate.size > limit) return fail("Escolha um arquivo de até " + size(limit) + ".");
-    review = {};
+    review = undefined;
     clearInspection();
     reached = Math.min(2, reached);
     file = candidate;
@@ -223,7 +223,7 @@ query("#replace").onclick = query("#attach-to-profile").onclick = () => picker.c
 query("#browse-profiles").onclick = () => show(1);
 query("#remove").onclick = () => {
     file = null;
-    review = {};
+    review = undefined;
     clearInspection();
     reached = 0;
     show(0, false);
@@ -543,11 +543,27 @@ function exportConfig() {
 
 function clearInspection() {
     query("#inspection-result").textContent = "";
-    query("#warnings").replaceChildren();
-    query("#decisions").replaceChildren();
+    for (const id of ["warnings", "decisions", "region-choices", "section-choices", "generation-choices"]) {
+        query("#" + id).replaceChildren();
+    }
+    for (const id of ["region-review", "section-review", "generation-review", "shared-geometry"]) {
+        query("#" + id).hidden = true;
+    }
 }
 
-function inspect({ avisos, ambiguidades }) {
+function reviewChoice(target, caption, options, value, update) {
+    const label = document.createElement("label");
+    const text = document.createElement("bdi");
+    text.textContent = caption;
+    const choice = document.createElement("select");
+    for (const [option, name] of options) choice.add(new Option(name, option));
+    choice.value = value;
+    choice.onchange = () => update(choice.value);
+    label.append(text, choice);
+    query(target).append(label);
+}
+
+function inspect({ avisos, ambiguidades, revisaoDocumento, regioes = [], secoes = [] }) {
     query("#inspection-result").textContent = (avisos.length ? "Avisos de compatibilidade" : "Nenhum alerta detectado") +
         (ambiguidades.length ? " · Confira os trechos abaixo e escolha como tratá-los." : " · Nenhum trecho ambíguo detectado.");
     for (const warning of avisos) {
@@ -555,26 +571,84 @@ function inspect({ avisos, ambiguidades }) {
         item.textContent = warning;
         query("#warnings").append(item);
     }
-    const previous = review;
-    review = {};
+    const previous = review?.id === revisaoDocumento ? review : undefined;
+    review = { id: revisaoDocumento, ambiguidades: {}, regioes: {}, secoes: new Set() };
     for (const { id, texto } of ambiguidades) {
-        const label = document.createElement("label");
-        const text = document.createElement("bdi");
-        text.textContent = "§ " + (id + 1) + " · " + texto;
-        const choice = document.createElement("select");
-        choice.add(new Option("Manter estilo original", "original"));
-        for (const field of ["corpo", "nivel1", "nivel2", "nivel3"]) choice.add(new Option(categorias[field], field));
-        choice.value = review[id] = previous[id] ?? "original";
-        choice.onchange = () => { review[id] = choice.value; };
-        label.append(text, choice);
-        query("#decisions").append(label);
+        const options = [["original", "Manter estilo original"],
+            ...["corpo", "nivel1", "nivel2", "nivel3"].map(field => [field, categorias[field]])];
+        review.ambiguidades[id] = previous?.ambiguidades[id] ?? "original";
+        reviewChoice("#decisions", "§ " + (id + 1) + " · " + texto, options, review.ambiguidades[id],
+            value => { review.ambiguidades[id] = value; });
     }
+    inspectRegions(regioes, previous);
+    inspectSections(secoes, previous);
+}
+
+const regionNames = { capa: "Capa existente", folhaRosto: "Folha de rosto existente", preTextual: "Região pré-textual" };
+
+function inspectRegions(regions, previous) {
+    query("#region-review").hidden = !regions.length;
+    query("#shared-geometry").hidden = !regions.some(region => region.geometriaCompartilhada);
+    const numbers = new Map();
+    const totals = new Map();
+    for (const { tipo } of regions) totals.set(tipo, (totals.get(tipo) ?? 0) + 1);
+    for (const { id, tipo, ambigua } of regions) {
+        const number = (numbers.get(tipo) ?? 0) + 1;
+        numbers.set(tipo, number);
+        const label = regionNames[tipo] + (totals.get(tipo) > 1 ? " " + number : "") + (ambigua ? " · provável" : "");
+        review.regioes[id] = previous?.regioes[id] ?? "original";
+        reviewChoice("#region-choices", label, [["original", "Manter original"], ["formatar", "Aplicar modo selecionado"]],
+            review.regioes[id], value => { review.regioes[id] = value; });
+    }
+
+    const config = activeConfig();
+    let conflict = false;
+    for (const [kind, key, label, keep, add] of [
+        ["capa", "novaCapa", "Capa a gerar", "Manter a capa existente", "Adicionar outra capa"],
+        ["folhaRosto", "novaFolhaRosto", "Folha de rosto a gerar", "Manter a folha de rosto existente", "Adicionar outra folha de rosto"],
+    ]) {
+        if (!config[kind] || !regions.some(region => region.tipo === kind)) continue;
+        conflict = true;
+        review[key] = previous?.[key] ?? "manter";
+        reviewChoice("#generation-choices", label, [["manter", keep], ["adicionar", add]], review[key],
+            value => { review[key] = value; });
+    }
+    query("#generation-review").hidden = !conflict;
+}
+
+function inspectSections(sections, previous) {
+    query("#section-review").hidden = !sections.length;
+    for (const { id, numero, orientacao } of sections) {
+        const label = document.createElement("label");
+        const choice = document.createElement("input");
+        choice.type = "checkbox";
+        choice.checked = previous?.secoes.has(id) ?? false;
+        if (choice.checked) review.secoes.add(id);
+        choice.onchange = () => {
+            if (choice.checked) review.secoes.add(id);
+            else review.secoes.delete(id);
+        };
+        label.append(choice, "Preservar seção " + numero + " · " + (orientacao === "landscape" ? "Paisagem" : "Retrato"));
+        query("#section-choices").append(label);
+    }
+}
+
+function exportReview() {
+    if (!review) return {};
+    const { id, ambiguidades, regioes, secoes, novaCapa, novaFolhaRosto } = review;
+    if (!id) return { revisao: ambiguidades };
+    return {
+        revisao: ambiguidades,
+        revisaoDocumento: id,
+        protecao: { regioes, secoes: [...secoes], novaCapa, novaFolhaRosto },
+    };
 }
 
 query("#modes").onchange = renderSummary;
 
 async function requestDocument(analyze) {
     if (busy || !file) return;
+    const requestedFile = file;
     busy = true;
     controls();
     statusLine.classList.remove("sr-only");
@@ -582,39 +656,45 @@ async function requestDocument(analyze) {
     if (analyze) clearInspection();
     statusLine.textContent = analyze ? "Verificando compatibilidade no servidor local…" : "Enviando o documento para formatação local…";
     const data = new FormData();
-    data.append("file", file);
+    data.append("file", requestedFile);
     try {
         data.append("options", JSON.stringify({
-            config: exportConfig(), dados: exportData(), modo: mode(), revisao: analyze ? undefined : review,
+            config: exportConfig(), dados: exportData(), modo: mode(), ...(analyze ? {} : exportReview()),
         }));
         const response = await fetch(analyze ? "/analisar" : "/formatar", { method: "POST", body: data });
+        if (file !== requestedFile) return;
         if (!response.ok) {
             const { error } = await response.json();
             statusLine.textContent = "";
             return fail((error || "Falha ao formatar.") + " Confira o documento e tente novamente.");
         }
         if (analyze) {
-            inspect(await response.json());
+            const diagnosis = await response.json();
+            if (file !== requestedFile) return;
+            inspect(diagnosis);
             statusLine.textContent = "";
             return;
         }
         statusLine.textContent = "Recebendo o DOCX formatado…";
-        download(await response.blob());
+        const blob = await response.blob();
+        if (file !== requestedFile) return;
+        download(blob);
         repository.registrarUltima(selected.id, activeConfig());
         profileActions();
         statusLine.textContent = "Documento formatado. Download solicitado ao navegador." +
             (repository.aviso ? " " + repository.aviso : "");
     } catch {
+        if (file !== requestedFile) return;
         statusLine.textContent = "";
         fail("Envio ou download interrompido. Confira o servidor local e tente novamente.");
     } finally {
         busy = false;
         controls();
-        if (analyze && errorLine.textContent) {
+        if (file === requestedFile && analyze && errorLine.textContent) {
             const message = errorLine.textContent;
             show(2, false);
             fail(message);
-        } else if (!analyze && !errorLine.textContent) next.focus();
+        } else if (file === requestedFile && !analyze && !errorLine.textContent) next.focus();
     }
 }
 buttons.forEach((button, index) => { button.onclick = () => show(index); });

@@ -132,3 +132,15 @@ Achados referenciados à `main` em [`1875ba3`](https://github.com/Sallmonella0/F
 - **Observado.** O LibreOffice do ambiente substituiu Times New Roman, Arial e Calibri por Liberation Serif, Liberation Sans e Carlito, respectivamente. As amostras simples mantiveram a paginação a partir de 2 no corpo. A fidelidade em outros ambientes e arquivos complexos continua desconhecida.
 - **Solução temporária.** Conferir a saída no editor de destino com as fontes autorizadas disponíveis.
 - **Correção planejada.** Avaliar o renderizador local e fixar uma política de fontes e substituições antes de comprometer a fidelidade visual. [Perfis](../formatDocx.js#L6-L21) · [Roadmap](../ROADMAP.md#15--pré-visualização-e-pdf)
+
+## KI-011 — Entradas de sumário formatadas como títulos
+
+Na 1.3.0, o modo Completo promovia entradas numeradas de um campo TOC a `Heading1` quando elas eram parágrafos comuns na ordem XML. A reprodução HTTP registrou 12 promoções e confirmou os destinos preservados nos marcadores. A promoção podia influenciar a reconstrução do sumário pelo editor de destino. Um teste sintético reproduziu duas promoções indevidas na mesma base. [Fixture](../tests/fixtures/protecao.js) · [Validação](testing.md#validação-da-131)
+
+Na 1.3.1, o mapa de proteção usa a estrutura dos campos antes de aplicar as regras de classificação. Os resultados permanecem no DOCX e os títulos do corpo continuam elegíveis. Atualizar o sumário continua sendo uma operação do editor. [Matriz](preservacao.md) · [Roteiro no Word](testing.md#validação-manual-no-word-para-windows)
+
+## KI-012 — Formatação direta de capas e geometria compartilhada
+
+Na 1.3.0, a formatação do corpo atingia páginas iniciais encerradas com quebra manual quando seus parágrafos eram elegíveis. A reprodução no modo Completo reduziu um título de 36 para 12 pt e alterou seu estilo e espaçamento. A amostra sintética reproduziu também a mudança de cor e alinhamento. [Download HTTP](../tests/integration/protecao.test.js)
+
+Na 1.3.1, regiões detectadas ficam protegidas por padrão. Quando capa e corpo compartilham seção, um ajuste de margem ou tamanho de página afeta ambos. A revisão sinaliza essa condição e permite preservar a seção inteira. A detecção de regiões depende de evidências no arquivo e não renderiza a paginação. [Revisão](preservacao.md#revisar-regiões-e-seções)

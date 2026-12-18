@@ -1,4 +1,4 @@
-# Preservação do DOCX na 1.3.0
+# Preservação do DOCX
 
 ## Escolher o alcance da formatação
 
@@ -16,6 +16,18 @@ Nos três modos, o aplicativo conserva as células, os trechos com estilo de car
 
 Os ajustes explícitos substituem a base. O navegador conserva os campos editados nesta sessão, inclusive valores iguais aos padrões. Ao reabrir o JSON da 1.2, apenas as diferenças em relação à base permitem identificar personalizações. Para reaplicar todos os valores desse perfil, escolha Completo. A revisão e o modo ficam fora do JSON.
 
+## Revisar regiões e seções
+
+Em **Exportação**, após a análise local, confira as regiões iniciais detectadas. **Manter original** é o padrão, inclusive nas detecções ambíguas. Ao escolher formatar uma região, o modo e o perfil ativos se aplicam aos parágrafos elegíveis. Uma seção física selecionada para preservação mantém também suas propriedades de página. Ela tem prioridade sobre a escolha de formatar uma região interna.
+
+Uma quebra manual pode encerrar uma capa sem criar uma seção do Word. Nesse caso, os parágrafos protegidos conservam estilos e formatação direta, e as margens ou dimensões da seção continuam compartilhadas com as demais páginas. O diagnóstico sinaliza essa situação. Para conservar a geometria, selecione a seção física inteira na revisão. Essa escolha também preserva os parágrafos de corpo daquela seção e as faixas que ela compartilha ou herda. Margens espelhadas pertencem ao documento inteiro e mantêm sua configuração original quando uma seção inteira está protegida.
+
+As opções de **Capa e folha de rosto** da personalização solicitam a geração de folhas. Se a revisão detectar uma folha do mesmo tipo, confirme a adição ou mantenha a original. A adição coloca a folha gerada antes do documento e mantém a folha existente. A revisão só vale para o arquivo analisado. Trocar o DOCX descarta as escolhas. [API](api.md#diagnóstico-modos-e-revisão)
+
+## Preservar sumários e listas automáticas
+
+Nos três modos, campos de sumário e listas automáticas de figuras e tabelas ficam protegidos onde a estrutura XML permite identificá-los. Isso inclui campos fragmentados, referências aninhadas e resultados com estilos de sumário. A proteção preserva instruções, resultados e formatação, inclusive tabulações e líderes. O FORMARE conserva o cache do campo. Para recalcular títulos e números de página após a formatação, atualize o campo no editor de destino sobre uma cópia. [Roteiro no Word](testing.md#validação-manual-no-word-para-windows)
+
 ## Matriz de testes
 
 A evidência vem da saída. Preservado significa que a propriedade verificada sobreviveu. Editável indica que o teste também comprova a mudança solicitada. Uma recusa impede a exportação.
@@ -31,10 +43,23 @@ A evidência vem da saída. Preservado significa que a propriedade verificada so
 | PAGE preexistente | Posição solicitada diferente | Prioridade da faixa original e campo fragmentado sem duplicação | Preservado com limitação | [Seções](../tests/unit/faixas.test.js) |
 | Coleta do Writer | Completo, Georgia 11 pt | PNG, link, tema, estilos de caractere, lista, mesclagem, quebra e duas páginas | Preservado | [Teste](../tests/integration/libreoffice.test.js) e [abertura](experimento.md) |
 | Revisão, perfil 1.2 e resumo | Três modos, teclado, dois pares de recuos e download | Escolha de nível, troca de arquivo, recuperação, valores no OOXML e larguras 320, 390, 768 e 1366 | Editável | [Chromium](../tests/e2e/fluxo.spec.js) e [HTTP](../tests/integration/revisao.test.js) |
+| Sumário e listas automáticas | Três modos, incluindo segunda exportação | Campos complexos fragmentados, referências aninhadas, campos simples, resultados, estilos, vínculos e título real após o campo | Protegido | [Fixture](../tests/fixtures/protecao.js) e [download HTTP](../tests/integration/protecao.test.js) |
+| Capa, folha de rosto e seção selecionada | Três modos e revisão | Estilo, propriedades diretas, quebra, seção física e corpo fora da proteção | Preservado e editável conforme a seleção | [Download HTTP](../tests/integration/protecao.test.js) |
+| Revisão por documento e folhas adicionais | Exportação compatível com a revisão e troca de arquivo | Recusa de token de outro arquivo e IDs inválidos. Adição mediante escolha explícita | Validado | [Download HTTP](../tests/integration/protecao.test.js) |
 | Pacotes inseguros ou inconsistentes | Antes da aplicação de qualquer perfil | Criptografia, assinaturas, macros, dependências ativas, DTD, destinos inexistentes e IDs inválidos | Recusado | [Integridade](../tests/unit/integridade.test.js) |
 | Microsoft Word, dados de gráficos em planilha incorporada e renderização de extensões proprietárias | Todos | Sem ensaio independente nesses ambientes ou formatos | Não verificado | [Limitações](limitations.md) |
 
-## Capturas da aplicação
+## Comparações visuais da 1.3.1
+
+O Writer renderizou os downloads da mesma amostra sintética nas duas versões, com ABNT e ajuste explícito da fonte do corpo. Cada imagem compara a capa, o sumário e o corpo do mesmo modo, em recortes de posição e escala iguais. No modo Conservador, o ajuste da fonte na 1.3.0 alcançava a capa da amostra. No Acadêmico, a capa sintética usava o estilo Normal explicitamente, o que permitia sua reformatação na 1.3.0. [Configuração e resultados](testing.md#validação-da-131)
+
+| Modo | Comparação |
+| --- | --- |
+| Conservador | [Capa, sumário e corpo](capturas/formare-131-conservador.png) |
+| Acadêmico | [Capa, sumário e corpo](capturas/formare-131-academico.png) |
+| Completo | [Capa, sumário e corpo](capturas/formare-131-completo.png) |
+
+## Capturas da aplicação na 1.3.0
 
 | Etapa | Desktop | Celular emulado |
 | --- | --- | --- |

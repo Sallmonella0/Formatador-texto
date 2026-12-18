@@ -8,4 +8,4 @@ O DOCX exportado permanece na pasta escolhida para downloads, sob controle de qu
 
 **Preservar não anonimiza o DOCX.** Propriedades, comentários, alterações rastreadas, autores e destinos de links podem revelar informações pessoais. Examine a cópia antes de compartilhá-la. Links comuns permanecem no arquivo e podem ser abertos pelo editor de destino.
 
-**Revisar DOCX** envia o arquivo à origem local para análise. **Baixar** o envia novamente para a edição isolada. O diagnóstico pode mostrar trechos na tela. Os dois pedidos usam memória e respostas sem cache. Os trechos e decisões ficam na página até a troca do arquivo ou o fim da sessão e não entram nos perfis.
+**Revisar DOCX** envia o arquivo à origem local para análise. **Baixar** o envia novamente para a edição isolada. O diagnóstico pode mostrar trechos na tela. Os dois pedidos usam memória e respostas sem cache. Trechos, token da revisão, IDs do documento e escolhas de preservação ficam na página até a troca do arquivo ou o fim da sessão. Perfis locais e JSON de perfil contêm apenas opções reutilizáveis.

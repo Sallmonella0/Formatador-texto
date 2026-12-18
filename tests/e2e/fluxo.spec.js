@@ -3,6 +3,7 @@
 const { readFile } = require("node:fs/promises");
 const { test: base, expect } = require("@playwright/test");
 const { atributo, elementos } = require("../fixtures/xml");
+const { amostraProtecao } = require("../fixtures/protecao");
 const {
     iniciarAplicacao, arquivoFicticio, continuar, baixar, seletorArquivo, perfil,
     preencherCapa, capaFicticia, paragrafosFicticios,
@@ -627,6 +628,85 @@ test("revisa ambiguidades por teclado e descarta o diagnóstico ao trocar o arqu
     await seletorArquivo(page).setInputFiles(arquivo);
     await expect(page.locator("#decisions")).toBeEmpty();
     await expect(continuar(page)).toBeEnabled();
+});
+
+test("protege a capa e permite decidir sobre uma nova capa e uma seção pelo teclado", async ({ page, endereco, arquivo }) => {
+    await page.goto(endereco);
+    await seletorArquivo(page).setInputFiles({ ...arquivo, buffer: await amostraProtecao() });
+    await continuar(page).click();
+    await continuar(page).click();
+    await page.locator("[value=completo]").check();
+    await preencherCapa(page);
+    await continuar(page).click();
+
+    const capa = page.getByRole("combobox", { name: /Capa existente/u });
+    const novaCapa = page.getByRole("combobox", { name: "Capa a gerar", exact: true });
+    const secao = page.getByRole("checkbox", { name: "Preservar seção 1 · Retrato" });
+    await expect(capa).toHaveValue("original");
+    await expect(novaCapa).toHaveValue("manter");
+    await expect(secao).not.toBeChecked();
+    await expect(page.locator("#shared-geometry")).toBeVisible();
+    await esperarLarguraSemRolagem(page, 1366);
+
+    const baixarDocx = async () => {
+        const download = page.waitForEvent("download");
+        await baixar(page).click();
+        return lerDownload(await download);
+    };
+    const padrao = await baixarDocx();
+    expect(padrao.preliminares).toEqual([]);
+    expect(atributo(padrao.corpo.find(p => p.textContent === "Atlas de Pedra"), "w:sz", "w:val")).toBe("54");
+    expect(atributo(padrao.corpo.find(p => p.textContent === "O percurso começou ao amanhecer."), "w:sz", "w:val")).toBe("24");
+
+    await capa.focus();
+    await page.keyboard.press("End");
+    await expect(capa).toHaveValue("formatar");
+    await novaCapa.focus();
+    await page.keyboard.press("End");
+    await expect(novaCapa).toHaveValue("adicionar");
+    await secao.focus();
+    await page.keyboard.press("Space");
+    await expect(secao).toBeChecked();
+    const personalizado = await baixarDocx();
+    expect(personalizado.preliminares).toContain(capaFicticia.title);
+    expect(personalizado.secoes).toHaveLength(2);
+    expect(atributo(personalizado.secoes[1], "w:pgMar", "w:left")).toBe("1800");
+    expect(atributo(personalizado.corpo.find(p => p.textContent === "Atlas de Pedra"), "w:sz", "w:val")).toBe("54");
+    expect(atributo(personalizado.corpo.find(p => p.textContent === "O percurso começou ao amanhecer."), "w:sz", "w:val")).toBe("30");
+});
+
+test("a revisão de regiões cabe no celular e fica vinculada ao arquivo selecionado", async ({ page, endereco, arquivo }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(endereco);
+    const amostra = { ...arquivo, buffer: await amostraProtecao() };
+    await avancarParaExportacao(page, amostra);
+    const capa = page.getByRole("combobox", { name: /Capa existente/u });
+    const novaCapa = page.getByRole("combobox", { name: "Capa a gerar", exact: true });
+    const secao = page.getByRole("checkbox", { name: "Preservar seção 1 · Retrato" });
+    await expect(capa).toHaveValue("original");
+    await esperarLarguraSemRolagem(page, 390);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await esperarLarguraSemRolagem(page, 320);
+    await capa.selectOption("formatar");
+    await novaCapa.selectOption("adicionar");
+    await secao.check();
+    await voltar(page).click();
+    await continuar(page).click();
+    await expect(capa).toHaveValue("formatar");
+    await expect(novaCapa).toHaveValue("adicionar");
+    await expect(secao).toBeChecked();
+
+    await seletorArquivo(page).setInputFiles({ ...amostra, name: "nova-copia.docx" });
+    await expect(capa).toHaveCount(0);
+    await continuar(page).click();
+    await expect(capa).toHaveValue("original");
+    await expect(novaCapa).toHaveValue("manter");
+    await expect(secao).not.toBeChecked();
+    await seletorArquivo(page).setInputFiles(arquivo);
+    await continuar(page).click();
+    await expect(secao).not.toBeChecked();
+    await expect(page.locator("#region-review")).toBeHidden();
+    await expect(page.locator("#generation-review")).toBeHidden();
 });
 
 for (const [esquerdo, primeira, visivel] of [[0, 1.25, true], [1.25, 1.27, false]]) {

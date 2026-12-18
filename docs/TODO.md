@@ -18,10 +18,12 @@ Prioridades **P0** crítica, **P1** alta, **P2** média e **P3** baixa. **Requis
 | T-010 | Tornar opções e perfis configuráveis. Requisito. | P1 | 1.2 | T-005, T-006 | Fluxo implementado com validação de configuração, opções por estilo, compatibilidade HTTP e perfis locais. Integrada pelo PR #7. [Perfis](perfis.md) · [API](api.md) |
 | T-011 | Definir determinismo, capa e paginação. Requisito. | P1 | 1.2 | T-010 | Equivalência de OOXML e políticas de elementos iniciais, cabeçalho e numeração cobertas por testes. Integrada pelo PR #7. [KI-004](KNOWN_ISSUES.md#ki-004--capa-vazia-e-perfis-parciais) · [KI-005](KNOWN_ISSUES.md#ki-005--docx-varia-entre-execuções) |
 | T-012 | Preservar estruturas DOCX. Requisito. | P1 | 1.3 | T-007, T-008, T-010 | Edição seletiva implementada e validada na [matriz](preservacao.md) com [comparação e inspeção no Writer](experimento.md). |
+| T-018 | Proteger sumário e listas automáticas de figuras e tabelas. Requisito. | P1 | 1.3.1 | T-012 | Campos, resultados, formatação herdada e títulos seguintes verificados no download. [Matriz](preservacao.md) · [KI-011](KNOWN_ISSUES.md#ki-011--entradas-de-sumário-formatadas-como-títulos) |
+| T-019 | Preservar páginas iniciais e escolher regiões e seções. Requisito. | P1 | 1.3.1 | T-010, T-012, T-018 | A edição mantém regiões detectadas, valida escolhas contra a entrada e exige decisão para gerar folha adicional. [Revisão](preservacao.md#revisar-regiões-e-seções) · [KI-012](KNOWN_ISSUES.md#ki-012--formatação-direta-de-capas-e-geometria-compartilhada) |
 
 ## Em andamento
 
-A validação em Microsoft Word permanece pendente de ambiente compatível. [KI-003](KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
+A validação em Microsoft Word permanece pendente de ambiente compatível. [Roteiro para Windows](testing.md#validação-manual-no-word-para-windows) · [KI-003](KNOWN_ISSUES.md#ki-003--perda-de-estrutura-do-docx)
 
 ## Pendentes
 

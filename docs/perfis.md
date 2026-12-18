@@ -51,7 +51,7 @@ O exportador grava os valores resolvidos. A importação também aceita substitu
 
 ### Estilos de texto
 
-Use as chaves `corpo`, `titulo`, `subtitulo`, `nivel1` a `nivel5`, `citacao`, `referencias`, `legendas` e `notas` em `estilos`. As categorias são independentes. A capa, a folha de rosto e as faixas usam a tipografia da predefinição base. Identificadores e nomes reconhecidos do Word têm precedência sobre heurísticas de texto. Por exemplo, `Heading3` permanece nível 3 e `Normal` permanece corpo. Referências, legendas e notas são identificadas em parágrafos com estilos reconhecíveis, como `Bibliography`, `Caption` e `FootnoteText`. Referências vinculadas de rodapé e de fim de documento dependem da preservação estrutural. [Analisador e estilos reconhecidos](../analisarDocx.js) · [Limitações](limitations.md)
+Use as chaves `corpo`, `titulo`, `subtitulo`, `nivel1` a `nivel5`, `citacao`, `referencias`, `legendas` e `notas` em `estilos`. As categorias são independentes. As folhas e faixas geradas usam a tipografia da predefinição base. Identificadores e nomes reconhecidos do Word têm precedência sobre heurísticas de texto. Por exemplo, `Heading3` permanece nível 3 e `Normal` permanece corpo. Referências, legendas e notas são identificadas em parágrafos com estilos reconhecíveis, como `Bibliography`, `Caption` e `FootnoteText`. Referências vinculadas de rodapé e de fim de documento dependem da preservação estrutural. [Analisador e estilos reconhecidos](../analisarDocx.js) · [Limitações](limitations.md)
 
 | Campos | Valores |
 | --- | --- |
@@ -79,4 +79,4 @@ Use as chaves `corpo`, `titulo`, `subtitulo`, `nivel1` a `nivel5`, `citacao`, `r
 
 As margens precisam deixar ao menos 2 cm úteis de largura e altura. Cada estilo deve deixar ao menos 1 cm útil de largura após os seus recuos. As distâncias das faixas precisam deixar ao menos 2 cm entre si. O número é um campo PAGE do Word. Quando oculto na primeira página, a contagem prossegue na página seguinte.
 
-`capa` e `folhaRosto` são booleanos na raiz da configuração. Cada folha ativada é criada quando há conteúdo. Quando as duas estão presentes, a folha de rosto concentra os dados complementares do trabalho. Dados de identificação compartilhados, como título e autoria, aparecem nas duas. [Dados opcionais do documento](api.md#configuração-versionada)
+`capa` e `folhaRosto` são booleanos na raiz da configuração que solicitam a geração de folhas com os dados preenchidos. Se o arquivo já tiver uma folha do tipo solicitado, escolha na revisão se deseja acrescentar outra. Quando as duas são geradas, a folha de rosto concentra os dados complementares do trabalho. Dados compartilhados, como título e autoria, aparecem nas duas. [Dados do documento](api.md#configuração-versionada) · [Revisão de regiões](preservacao.md#revisar-regiões-e-seções)

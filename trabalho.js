@@ -1,14 +1,31 @@
+const { createHash } = require("node:crypto");
 const { validarPacote, LimitePacote, ErroPacote } = require("./pacote");
 const { abrir, editar } = require("./preservar");
 const { formatDocx } = require("./formatDocx");
 
+function revisaoValida(opcoes, diagnostico) {
+    const { revisaoDocumento, revisao = {}, protecao } = opcoes;
+    if (revisaoDocumento !== undefined && revisaoDocumento !== diagnostico.revisaoDocumento) return false;
+    const ids = itens => new Set(itens.map(item => String(item.id)));
+    const ambiguidades = ids(diagnostico.ambiguidades);
+    if (Object.keys(revisao).some(id => !ambiguidades.has(id))) return false;
+    if (!protecao) return true;
+    const regioes = ids(diagnostico.regioes);
+    const secoes = ids(diagnostico.secoes);
+    return Object.keys(protecao.regioes).every(id => regioes.has(id)) &&
+        protecao.secoes.every(id => secoes.has(id)) &&
+        (protecao.novaCapa !== "adicionar" || diagnostico.regioes.some(r => r.tipo === "capa")) &&
+        (protecao.novaFolhaRosto !== "adicionar" || diagnostico.regioes.some(r => r.tipo === "folhaRosto"));
+}
+
 async function processar({ arquivo, opcoes, limites, analisar }, gerar = formatDocx) {
     let gerando = false;
     try {
-        const entrada = await abrir(await validarPacote(arquivo, limites));
+        const pacote = await validarPacote(arquivo, limites);
+        const revisaoDocumento = createHash("sha256").update(arquivo).digest("hex");
+        const entrada = await abrir(pacote, revisaoDocumento);
         if (analisar) return { diagnostico: entrada.diagnostico };
-        const ids = new Set(entrada.diagnostico.ambiguidades.map(item => String(item.id)));
-        if (Object.keys(opcoes.revisao || {}).some(id => !ids.has(id))) {
+        if (!revisaoValida(opcoes, entrada.diagnostico)) {
             return { status: 400, error: "Revisão incompatível. Analise novamente este documento." };
         }
         gerando = true;

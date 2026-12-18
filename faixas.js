@@ -1,5 +1,6 @@
 const path = require("node:path").posix;
-const { W, R, lerXml, gravarXml } = require("./xml");
+const { W, R, lerXml, gravarXml, definirAtributo } = require("./xml");
+const { secoesFisicas } = require("./estruturaOOXML");
 
 const RELS = "word/_rels/document.xml.rels";
 const TIPOS = "[Content_Types].xml";
@@ -57,7 +58,7 @@ function aplicarPagina(secao, padrao, primeira, ocultar, opcoes, mista) {
                     lado === "footer" ? pagina.rodape?.distancia : pagina.margens?.[margens[lado]];
                 if (valor === undefined) continue;
             }
-            atual.setAttributeNS(W, atributo.name, atributo.value);
+            definirAtributo(atual, W, atributo.name, atributo.value);
         }
     }
 }
@@ -157,7 +158,7 @@ function referencia(secao, tipo, variante) {
 function vincular(secao, tipo, variante, id) {
     const ref = secao.ownerDocument.createElementNS(W, "w:" + tipo + "Reference");
     ref.setAttributeNS(W, "w:type", variante);
-    ref.setAttributeNS(R, "r:id", id);
+    definirAtributo(ref, R, "r:id", id);
     inserir(secao, ref);
 }
 
@@ -174,20 +175,43 @@ function marcarFolhas(documento, primeiro, ultimo) {
     ultimo.appendChild(fim);
 }
 
-async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
+// Uma seção protegida pode herdar faixas da anterior ou apontar para a mesma parte.
+function faixasProtegidas(secoes, partes, protegidas) {
+    const bloqueios = new Map();
+    const caminhos = new Set();
+    for (const tipo of FAIXAS) {
+        for (const variante of ["default", "even", "first"]) {
+            let heranca = false;
+            for (let i = secoes.length - 1; i >= 0; i--) {
+                heranca ||= protegidas.has("secao-" + i);
+                if (!heranca) continue;
+                const secao = secoes[i];
+                if (!bloqueios.has(secao)) bloqueios.set(secao, new Set());
+                bloqueios.get(secao).add(tipo + variante);
+                const ref = referencia(secao, tipo, variante);
+                if (ref) {
+                    caminhos.add(destino(partes.ids.get(ref.getAttributeNS(R, "id")), tipo));
+                    heranca = false;
+                }
+            }
+        }
+    }
+    return { bloqueios, caminhos };
+}
+
+async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}, protegidas = new Set()) {
     if (opcoes.modo === "conservador" && !opcoes.config?.capa && !opcoes.config?.folhaRosto &&
         !Object.keys(opcoes.config?.pagina || {}).length) return;
     const partes = await abrirPartes(zip);
     const pares = await configurar(zip, modelo, partes,
-        opcoes.modo !== "conservador" || opcoes.config?.pagina?.espelhadas !== undefined);
+        !protegidas.size && (opcoes.modo !== "conservador" || opcoes.config?.pagina?.espelhadas !== undefined));
     const relModelo = relacoes(await lerXml(modelo, RELS));
     const corpo = filho(documento.documentElement, "body");
     const origem = filho(docModelo.documentElement, "body");
     const padrao = filho(origem, "sectPr");
     if (!filho(corpo, "sectPr")) corpo.appendChild(documento.createElementNS(W, "w:sectPr"));
-    const secoes = Array.from(corpo.getElementsByTagNameNS(W, "sectPr"))
-        .filter(s => s.parentNode === corpo || (s.parentNode.localName === "pPr" &&
-            s.parentNode.parentNode.localName === "p" && s.parentNode.parentNode.parentNode === corpo));
+    const secoes = secoesFisicas(corpo).map(s => s.propriedades);
+    const faixas = faixasProtegidas(secoes, partes, protegidas);
 
     // Partes compartilhadas por várias seções devem receber cada acréscimo uma única vez.
     const originais = new Map();
@@ -212,19 +236,23 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
         corpoInicial = secoes.findIndex(s => s.parentNode.parentNode === fim?.parentNode) + 1;
     }
     for (const [i, secao] of secoes.entries()) {
-        if (i < corpoInicial) continue;
+        if (i < corpoInicial || protegidas.has("secao-" + i)) continue;
         const primeira = i === corpoInicial;
         const diferenciada = ativo(filho(secao, "titlePg"));
-        aplicarPagina(secao, padrao, primeira, primeira && ocultar, opcoes, mista);
+        const bloqueios = faixas.bloqueios.get(secao);
+        const ocultarAqui = primeira && ocultar && !bloqueios;
+        aplicarPagina(secao, padrao, primeira, ocultarAqui, opcoes, mista);
+        const primeiraFaixa = primeira || protegidas.has("secao-" + (i - 1));
         const variantes = ["default"];
         if (pares) variantes.push("even");
-        if (diferenciada || (primeira && ocultar)) variantes.unshift("first");
+        if (diferenciada || ocultarAqui) variantes.unshift("first");
 
         for (const tipo of FAIXAS) {
             for (const variante of variantes) {
+                if (bloqueios?.has(tipo + variante)) continue;
                 const atual = referencia(secao, tipo, variante);
-                if (!primeira && !atual && variante !== "first") continue; // herda da seção anterior
-                const semNumero = variante === "first" && primeira && ocultar;
+                if (!primeiraFaixa && !atual && variante !== "first") continue; // herda da seção anterior
+                const semNumero = variante === "first" && ocultarAqui;
                 const fonte = referencia(padrao, tipo, semNumero ? "first" : "default");
                 const comum = referencia(secao, tipo, "default");
                 if (semNumero && !diferenciada && !atual && comum) {
@@ -265,7 +293,7 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
                     continue;
                 }
                 const nome = destino(partes.ids.get(atual.getAttributeNS(R, "id")), tipo);
-                if (alterados.has(nome)) continue;
+                if (alterados.has(nome) || faixas.caminhos.has(nome)) continue;
                 const doc = originais.get(nome);
                 for (const p of filhos(trecho.documentElement, "p")) {
                     if (!p.textContent.trim() || filhos(doc.documentElement, "p").some(n =>
@@ -281,7 +309,7 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
     // Importar somente as folhas iniciais, sem copiar os parágrafos do corpo do modelo.
     const inicio = corpo.firstChild;
     const blocos = filhos(origem, "p");
-    const fim = corpoInicial ? -1 : blocos.findLastIndex(p => filho(p, "pPr") && filho(filho(p, "pPr"), "sectPr"));
+    const fim = corpoInicial || opcoes.manterCapa ? -1 : blocos.findLastIndex(p => filho(p, "pPr") && filho(filho(p, "pPr"), "sectPr"));
     for (const bloco of blocos.slice(0, fim + 1)) {
         const novo = documento.importNode(bloco, true);
         for (const secao of Array.from(novo.getElementsByTagNameNS(W, "sectPr"))) {
@@ -289,7 +317,7 @@ async function mesclarSecoes(zip, documento, modelo, docModelo, opcoes = {}) {
                 for (const ref of filhos(secao, tipo + "Reference")) {
                     const xml = await lerXml(modelo, destino(relModelo.get(ref.getAttributeNS(R, "id")), tipo));
                     const id = partes.registrar(tipo, xml);
-                    ref.setAttributeNS(R, "r:id", id);
+                    definirAtributo(ref, R, "r:id", id);
                     if (pares && ref.getAttributeNS(W, "type") === "default") vincular(secao, tipo, "even", id);
                 }
             }

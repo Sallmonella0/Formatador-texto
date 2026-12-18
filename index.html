@@ -206,7 +206,7 @@
                     <button type="button" id="attach-to-profile">Selecionar DOCX para exportar</button>
                 </div>
             </section>
-            <p class="notice" id="review-notice"><svg aria-hidden="true"><use href="#lock"/></svg>Ao clicar em Revisar DOCX, você envia o arquivo ao servidor local para verificar incompatibilidades e revisar trechos ambíguos.</p>
+            <p class="notice" id="review-notice"><svg aria-hidden="true"><use href="#lock"/></svg>Ao clicar em Revisar DOCX, você envia o arquivo ao servidor local para conferir avisos, regiões protegidas e trechos ambíguos.</p>
         </div>
         <div data-page hidden class="panel">
             <h2>Resumo da formatação</h2>
@@ -223,7 +223,25 @@
                 <h2 id="inspection-title">Revisão do documento</h2>
                 <p id="inspection-result" role="status"></p>
                 <ul id="warnings"></ul>
-                <div id="decisions"></div>
+                <div id="review-options">
+                    <fieldset id="region-review" class="review-group" hidden>
+                        <legend>Regiões iniciais detectadas</legend>
+                        <p>Confira quais regiões devem manter a formatação do arquivo.</p>
+                        <p id="shared-geometry" class="notice" hidden><svg aria-hidden="true"><use href="#warning"/></svg>Algumas regiões compartilham uma seção com o corpo. Mudanças nas margens ou na paginação da seção podem afetar essas páginas. Para manter a geometria, preserve a seção inteira.</p>
+                        <div id="region-choices" class="review-choices"></div>
+                    </fieldset>
+                    <fieldset id="generation-review" class="review-group" hidden>
+                        <legend>Geração de folhas iniciais</legend>
+                        <p>Já há elementos iniciais do mesmo tipo no arquivo. Escolha se deseja acrescentar outra folha quando houver dados preenchidos.</p>
+                        <div id="generation-choices" class="review-choices"></div>
+                    </fieldset>
+                    <fieldset id="section-review" class="review-group" hidden>
+                        <legend>Seções físicas do Word</legend>
+                        <p>Marque as seções cuja formatação e geometria devem permanecer originais. A escolha vale para todos os parágrafos da seção.</p>
+                        <div id="section-choices"></div>
+                    </fieldset>
+                    <div id="decisions" class="review-choices"></div>
+                </div>
                 <p class="notice"><svg aria-hidden="true"><use href="#lock"/></svg>As decisões valem só para este arquivo. Ao baixar, o DOCX volta ao servidor local para formatação em memória.</p>
             </section>
         </div>
@@ -254,7 +272,7 @@
         <h2 id="guide-title">Ajuda do FORMARE</h2>
         <p>Selecione um DOCX com texto, escolha o perfil com as setas do teclado ou com um clique e preencha os dados da capa. Revise e baixe a nova cópia.</p>
         <p>ABNT e APA são predefinições parciais. Confira as exigências da sua instituição. Duplique uma predefinição para salvar suas próprias configurações.</p>
-        <p>Mantenha uma cópia do original. Escolha o modo em Configurações. Ao revisar, confira os avisos e decida como tratar parágrafos ambíguos. A preservação da estrutura não anonimiza o arquivo.</p>
+        <p>Mantenha uma cópia do original. Escolha o modo em Configurações. Ao revisar, confira os avisos, as regiões iniciais, as seções físicas e os parágrafos ambíguos. A preservação da estrutura não anonimiza o arquivo.</p>
         <form method="dialog"><button>Fechar</button></form>
     </dialog>
     <dialog id="profile-name-dialog" aria-labelledby="profile-name-title">

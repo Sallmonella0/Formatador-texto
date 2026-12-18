@@ -259,6 +259,15 @@ A reconstrução preserva texto no escopo testado. Tabelas, listas automáticas,
 - **Validação.** Passaram 124 testes Node e 22 Chromium, instalação, lint, cobertura, CSS e inicialização HTTP. A abertura no LibreOfficeDev confirmou a preservação nas duas amostras com as ressalvas do [experimento](experimento.md). A suíte completa registrou 44 falhas de inicialização por ausência de Firefox e WebKit, com instalação bloqueada por HTTP 403. [Resultados](testing.md#validação-da-130)
 - **Pendências.** Validar no Word e nos dois navegadores indisponíveis. Conferir fontes e tabelas estreitas no editor de destino. A integração e o SHA remoto são registrados no PR. Nenhuma funcionalidade da 1.4 foi iniciada.
 
+### SESSION-0008 — FORMARE 1.3.1
+
+- A branch `fix/formare-v1.3.1` partiu de `72d3636` da `main`, com checkout limpo. O PR #8 estava integrado e o ruleset da `main` exigia `formatador-docx`. [PR #8](https://github.com/Sallmonella0/Formatador-texto/pull/8) · [Ruleset](https://github.com/Sallmonella0/Formatador-texto/rules/29701486)
+- A reprodução da 1.3.0 usou downloads HTTP em ABNT nos três modos, sem folhas adicionais. O modo Completo promoveu 12 entradas do sumário e reduziu o título de uma capa de 36 para 12 pt. As duas regressões foram reproduzidas em fixture sintética antes da edição. [Validação](testing.md#validação-da-131)
+- T-018 e T-019 acrescentaram proteção de campos e regiões iniciais, seleção explícita de seções e validação das escolhas por arquivo. O diagnóstico explica que uma página inicial pode compartilhar geometria com o corpo. [ADR-0013](DECISIONS.md#adr-0013--compartilhar-o-mapa-de-proteção-entre-revisão-e-edição) · [Matriz](preservacao.md)
+- No ensaio HTTP da 1.3.1, os três modos e suas segundas passagens preservaram 17 títulos, as 16 entradas automáticas e a capa. O modo Completo aplicou o perfil a texto elegível. O Writer abriu as saídas e recalculou o sumário em cópias com o mesmo resultado do original atualizado. [Validação](testing.md#validação-da-131) · [Comparações sintéticas](preservacao.md#comparações-visuais-da-131)
+- Passaram 137 testes Node.js e 24 cenários Chromium. A ausência de Firefox e WebKit e o bloqueio de instalação foram registrados. [Testes](testing.md#validação-da-131)
+- O roteiro manual cobre atualização em cópias descartáveis no Word para Windows. A implementação desta sessão se limita à versão 1.3.1. O PR registra o SHA verificado, a CI e a integração. [Roteiro](testing.md#validação-manual-no-word-para-windows)
+
 ## Importação de sessões anteriores
 
 1. Use relatórios disponibilizados pelo responsável e verifique commits, PRs, issues e execuções citados. Registre a origem e indique evidências ausentes ou resultados apenas relatados.
